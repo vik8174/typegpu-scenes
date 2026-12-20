@@ -1,6 +1,6 @@
 import type { cameras, Frame, Surface } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
-import { createScene as library } from './library.ts';
+import { createScene as library } from './library/scene.ts';
 
 /**
  * What every scene in this project returns to its host.
