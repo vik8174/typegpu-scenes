@@ -54,9 +54,12 @@ src/
 └── scenes/
     ├── index.ts        # the list of scenes the host can pick
     └── library/
-        ├── scene.ts    # the scene: camera, lighting, passes, frame
+        ├── scene.ts    # the scene: camera, geometry, candle, frame
+        ├── look.ts     # prepass, occlusion, TAA, lens, bloom, final pass
         ├── nook.ts     # shelves, books and the room, as plain data
-        ├── candle.ts   # table, candle, and how the light flickers
+        ├── candle.ts   # table, candle, open book, how the light flickers
+        ├── spines.ts   # how a book shades as a bound spine
+        ├── timber.ts   # how the woodwork shades as sawn oak
         ├── flame.ts    # the flame quads
         ├── dust.ts     # the dust in the air
         ├── palette.ts  # the colours from the specification
