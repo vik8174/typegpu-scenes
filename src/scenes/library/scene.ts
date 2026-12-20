@@ -138,6 +138,9 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       view.goal.target[0] = held[0] + along * DRIFT.reach;
       fitWidth();
       dust.follow(at);
+      // The candle stays sharp while the camera travels, so the focus
+      // follows it rather than sitting at a fixed distance
+      look.focusAt(aheadOf(view, at));
 
       wood.flush();
       books.flush();
@@ -162,6 +165,28 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       for (const made of [lamps, wood, books, pool, dust, flameSprite, look]) made.destroy();
     },
   };
+}
+
+/**
+ * Returns how far `point` lies in front of the eye, along the view direction.
+ *
+ * @param view - The camera, read at its eased pose rather than its goal.
+ * @param point - A point in world space.
+ * @returns The distance in metres, which the lens takes as its focus.
+ */
+function aheadOf(view: cameras.OrbitCamera, point: readonly [number, number, number]) {
+  const { yaw, pitch, distance, target } = view.pose;
+  // The unit vector from the target towards the eye, which the view looks back along
+  const back = [
+    Math.cos(pitch) * Math.sin(yaw),
+    Math.sin(pitch),
+    Math.cos(pitch) * Math.cos(yaw),
+  ];
+  let ahead = 0;
+  for (let axis = 0; axis < 3; axis++) {
+    ahead -= (point[axis] - ((target[axis] as number) + distance * (back[axis] as number))) * (back[axis] as number);
+  }
+  return Math.max(ahead, 0.2);
 }
 
 /** Scales the cold fill colour, which stands in for light bouncing in the room. */

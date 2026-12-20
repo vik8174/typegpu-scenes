@@ -2,6 +2,7 @@ import {
   ao,
   bloom,
   cameras,
+  dof,
   finish,
   instances,
   lighting,
@@ -50,6 +51,17 @@ const LOOK = { exposure: 0.88, vignette: 0.45, glowIntensity: 0.12 };
 const BLEND = 0.22;
 /** How much of the occlusion comes off the candle as well as off the sky. */
 const CONTACT = 0.45;
+/**
+ * The lens: how wide it opens, in metres, and the widest blur it may make, as
+ * a share of the picture's height.
+ *
+ * A candle gives little light, so a photograph of one is taken wide open and
+ * almost nothing is in focus. Opening the lens here does the same: it puts
+ * the far end of the shelves and the nearest spines out of focus and leaves
+ * the candle sharp, which is what tells the eye this is a photograph of a
+ * room rather than a drawing of one.
+ */
+const LENS = { aperture: 0.03, limit: 0.012 };
 
 export interface LookOptions {
   /** The lights the scene moves, which the lighting reads. */
@@ -157,12 +169,22 @@ export function createLook(
   };
 
   const glow = bloom.create(root, { source: aa, settings: { threshold: THRESHOLD } });
+  // Prepared in four passes and composited inside the final pass, so the
+  // blur costs no pass of its own
+  const blur = dof.gather(root, {
+    source: aa,
+    camera: view,
+    depth: screen.depth,
+    settings: { focus: 2, ...LENS },
+  });
   const final = finish.create(root, {
     format: surface.format,
     source: aa,
     glow,
     tone: tone.aces,
     grade: graded,
+    shared: [blur],
+    beforeTone: blur.composite,
     settings: LOOK,
   });
 
@@ -186,7 +208,13 @@ export function createLook(
       drawn.push(scene.add(drawing));
     },
 
-    initAsync: () => pipelines.compile([prepass, occlusion, light, scene, aa, glow, final]),
+    /** Puts the plane of focus this far from the eye, along the view. */
+    focusAt(distance: number) {
+      blur.settings.patch({ focus: distance });
+    },
+
+    initAsync: () =>
+      pipelines.compile([prepass, occlusion, light, scene, aa, blur, glow, final]),
 
     /** Records every pass of the frame, in order, ending on the frame target. */
     record(frame: Frame, seconds: number) {
@@ -198,12 +226,13 @@ export function createLook(
       occlusion.record(frame);
       scene.record(frame, drawn);
       aa.record(frame);
+      blur.record(frame);
       glow.record(frame);
       final.record(frame, surface.view(frame));
     },
 
     destroy() {
-      for (const made of [scene, prepass, light, glow, aa, occlusion, screen, early])
+      for (const made of [scene, prepass, light, blur, glow, aa, occlusion, screen, early])
         made.destroy();
     },
   };
