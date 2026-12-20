@@ -1,6 +1,7 @@
 import type { cameras, Frame, Surface } from '@typegpu/kit';
 import type { TgpuRoot } from 'typegpu';
 import { createScene as library } from './library/scene.ts';
+import { createScene as lighthouse } from './lighthouse/scene.ts';
 
 /**
  * What every scene in this project returns to its host.
@@ -33,6 +34,7 @@ export interface Entry {
  */
 export const SCENES: readonly Entry[] = [
   { key: 'library', title: 'Library nook', create: library },
+  { key: 'lighthouse', title: 'Lighthouse', create: lighthouse },
 ];
 
 /**

@@ -1,3 +1,4 @@
+import { d } from 'typegpu';
 import { linearOf } from '../../colour.ts';
 
 /**
@@ -26,3 +27,12 @@ export const TOWER_DARK = linearOf('#1A1D22');
 export const ROCK = linearOf('#05070A');
 /** The moon: cold, very weak, casting nothing. */
 export const MOON = linearOf('#1E2A3A');
+
+/**
+ * The same colour as a shader vector.
+ *
+ * Shader code cannot spread an array, so a colour a `'use gpu'` function
+ * reads is built once here and captured as a constant.
+ */
+export const vec = (color: readonly [number, number, number]) =>
+  d.vec3f(color[0], color[1], color[2]);

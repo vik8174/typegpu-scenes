@@ -1,5 +1,5 @@
 import { DARK, PAGES, SPINES, WOOD, WOOD_DARK } from './palette.ts';
-import { between, generator, oneOf } from './random.ts';
+import { between, generator, oneOf } from '../../random.ts';
 import { leaning, overBase, type Binding, type Part } from './parts.ts';
 
 /**

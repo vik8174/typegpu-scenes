@@ -1,0 +1,121 @@
+import { instances, meshPool } from '@typegpu/kit';
+import { meshes } from '@typegpu/kit/geometry';
+import type { TgpuRoot } from 'typegpu';
+import { between, generator } from '../../random.ts';
+import { ROCK, TOWER, TOWER_DARK } from './palette.ts';
+
+/**
+ * The tower and the rocks it stands on.
+ *
+ * The rocks are nearly black on purpose, as the specification says: a
+ * silhouette reads and procedural rock geometry does not. They are turned
+ * boxes, and at this light level that is all they need to be.
+ *
+ * The tower is a stack of cylinders of falling radius. From sixty metres the
+ * steps between them do not read, and a cone would have cost a mesh of its
+ * own.
+ */
+
+/** Where the tower stands, in metres. */
+export const TOWER_AT = [-26, -58] as const;
+/** The tower, from the water up. */
+const SHAFT = { height: 20, foot: 3.3, head: 1.95, steps: 7 };
+/** The gallery that rings the lantern, and the lantern room over it. */
+const GALLERY = { radius: 2.7, height: 0.45 };
+const LANTERN = { radius: 1.75, height: 3.1 };
+/** The cap over the lantern. */
+const CAP = { radius: 2.1, height: 1.4 };
+/** How many rocks stand round the foot of the tower. */
+const ROCKS = 7;
+
+/** The middle of the lantern room, where the beam starts and the lamp sits. */
+export const LANTERN_AT: readonly [number, number, number] = [
+  TOWER_AT[0],
+  SHAFT.height + GALLERY.height + LANTERN.height / 2,
+  TOWER_AT[1],
+];
+
+/** How much light the lantern room gives off itself, so the tower reads as a source. */
+const GLASS = 1.3;
+/**
+ * How much of the stone's own colour the tower keeps.
+ *
+ * At full strength the shaft reads as a white post. The reference has it
+ * nearly a silhouette, with only the lantern and one lit edge standing out.
+ */
+const STONE = 0.2;
+
+export function createIsland(root: TgpuRoot, pool: meshPool.MeshPool) {
+  const cylinder = pool.add(meshes.cylinder({ radius: 0.5, height: 1, radialSegments: 24 }));
+  const box = pool.add(meshes.box());
+  const island = instances.create(root, pool, { capacity: 32 });
+  const [x, z] = TOWER_AT;
+
+  // The shaft: cylinders of falling radius, which reads as a taper from here
+  for (let step = 0; step < SHAFT.steps; step++) {
+    const part = step / SHAFT.steps;
+    const next = (step + 1) / SHAFT.steps;
+    const radius = SHAFT.foot + (SHAFT.head - SHAFT.foot) * ((part + next) / 2);
+    const height = SHAFT.height / SHAFT.steps;
+    island.add(cylinder, {
+      position: [x, part * SHAFT.height + height / 2, z],
+      scale: [radius * 2, height, radius * 2],
+      color: [TOWER[0] * STONE, TOWER[1] * STONE, TOWER[2] * STONE],
+      roughness: 0.82,
+    });
+  }
+  island.add(cylinder, {
+    position: [x, SHAFT.height + GALLERY.height / 2, z],
+    scale: [GALLERY.radius * 2, GALLERY.height, GALLERY.radius * 2],
+    color: TOWER_DARK,
+    roughness: 0.7,
+  });
+  // The glass of the lantern room, which gives the tower its own light
+  island.add(cylinder, {
+    position: [...LANTERN_AT],
+    scale: [LANTERN.radius * 2, LANTERN.height, LANTERN.radius * 2],
+    color: TOWER_DARK,
+    roughness: 0.3,
+    emission: [GLASS, GLASS * 0.84, GLASS * 0.58],
+  });
+  island.add(cylinder, {
+    position: [x, LANTERN_AT[1] + LANTERN.height / 2 + CAP.height / 2, z],
+    scale: [CAP.radius * 2, CAP.height, CAP.radius * 2],
+    color: TOWER_DARK,
+    roughness: 0.6,
+  });
+
+  // The rocks: turned boxes, set low and crowded round the foot
+  const next = generator(19);
+  for (let rock = 0; rock < ROCKS; rock++) {
+    const angle = (rock / ROCKS) * Math.PI * 2 + between(next, -0.4, 0.4);
+    const reach = between(next, 3.4, 11);
+    const size = between(next, 4.5, 11);
+    const lean = between(next, -0.35, 0.35);
+    island.add(box, {
+      position: [
+        x + Math.cos(angle) * reach,
+        between(next, -0.8, 1.9),
+        z + Math.sin(angle) * reach,
+      ],
+      scale: [size, size * between(next, 0.45, 0.9), size * between(next, 0.7, 1.3)],
+      rotation: quaternion(between(next, 0, Math.PI), lean),
+      color: ROCK,
+      roughness: 0.95,
+    });
+  }
+
+  return {
+    // Thirty-odd instances: culling would cost a compute pass to save nothing
+    renderer: island.renderer(),
+    flush: () => island.flush(),
+    destroy: () => island.destroy(),
+  };
+}
+
+/** A turn of `yaw` about +y followed by a lean of `tilt` about +x, as a quaternion. */
+function quaternion(yaw: number, tilt: number): [number, number, number, number] {
+  const [sy, cy] = [Math.sin(yaw / 2), Math.cos(yaw / 2)];
+  const [st, ct] = [Math.sin(tilt / 2), Math.cos(tilt / 2)];
+  return [cy * st, sy * ct, -sy * st, cy * ct];
+}
