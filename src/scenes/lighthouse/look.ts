@@ -51,7 +51,7 @@ const GRAIN = 0.014;
 const COLD = d.vec3f(0.86, 0.95, 1.14);
 const PALE = d.vec3f(1.02, 1.01, 0.98);
 /** The haze: how thick it is per metre, and where it begins. */
-const FOG = { density: 0.012, start: 12, falloff: 0.02 };
+const FOG = { density: 0.006, start: 18, falloff: 0.02 };
 
 export interface LookOptions {
   /** The lamps the scene turns: the beam first, then the lantern's own glow. */

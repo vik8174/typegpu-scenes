@@ -15,7 +15,7 @@ import { createSea } from './sea.ts';
 import { sky } from './sky.ts';
 
 /** How wide the view is across the frame, and the limits the vertical angle may take. */
-const WIDTH = { half: 0.62, lowest: 0.95, highest: 1.6 };
+const WIDTH = { half: 0.62, lowest: 0.78, highest: 1.6 };
 /**
  * Where the camera sits: low over the water, as if from a boat.
  *
@@ -26,8 +26,14 @@ const EYE = { target: [0, 5.9, -39.85] as [number, number, number], distance: 40
 /** How far the swell rocks the camera. Small: a boat, not a storm. */
 const SWAY = { turn: 0.013, tip: 0.009, lift: 0.3 };
 
-/** How bright the beam is where it leaves the lantern, and how far it carries. */
-const BEAM_LAMP = { intensity: 14, range: 230 };
+/**
+ * How bright the beam is where it leaves the lantern, and how far it carries.
+ *
+ * The number is large because the beam's own falloff is nearly flat over the
+ * water it crosses. What it has to light is two hundred metres out, at a
+ * grazing angle, through haze.
+ */
+const BEAM_LAMP = { intensity: 120, range: 400 };
 /** The lantern's own spill, which keeps the top of the tower from reading as a black post. */
 const LANTERN_LAMP = { intensity: 2.2, range: 16 };
 

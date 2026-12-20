@@ -68,7 +68,7 @@ const ROUGHNESS = 0.26;
 /** Where a crest has to reach before foam forms on it, as a share of the tallest wave. */
 const FOAMING = 0.62;
 /** How much foam a fully lit crest carries. */
-const FOAM_DEPTH = 0.55;
+const FOAM_DEPTH = 0.8;
 
 const water = meshes.unindexed(
   meshes.plane({ width: SIZE, depth: SIZE, widthSegments: GRID, depthSegments: GRID }),
@@ -201,7 +201,7 @@ export function createSea(options: SeaOptions) {
       lit.color = std.mix(lit.color, WHITE, foam);
       lit.roughness = std.mix(ROUGHNESS, 0.85, foam);
       // A lit crest keeps a little of the water's own colour as it turns
-      lit.color = std.mix(lit.color, TOPS, corner.crest * inBeam * 0.25);
+      lit.color = std.mix(lit.color, TOPS, corner.crest * inBeam * 0.45);
 
       const point = shading.pointAt(corner.world, normal);
       return Seen({ color: d.vec4f(shading.shade(lit, point), 1) });

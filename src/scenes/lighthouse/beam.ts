@@ -42,9 +42,10 @@ export const TURN_SECONDS = 9;
  *
  * Enough that the cone crosses the frame on a diagonal and reaches the water
  * inside it, which is what the reference's composition rests on. Steeper and
- * the cone meets the sea while it is still narrow, and reads as a wire.
+ * the cone meets the sea while it is still narrow and reads as a wire;
+ * shallower and the water it lights is so far off that nothing answers.
  */
-const TILT = 0.1;
+const TILT = 0.15;
 /** The half angles of the cone, in radians. The lamp that lights the water takes the same. */
 export const CONE = { inner: 0.045, outer: 0.11 };
 /**
@@ -55,7 +56,7 @@ export const CONE = { inner: 0.045, outer: 0.11 };
  */
 const HALO = 0.17;
 /** How far the drawn cone reaches, in metres, and how wide it starts. */
-const REACH = 260;
+const REACH = 240;
 const MOUTH = 0.7;
 /** How bright the drawn cone is. The light the water sees is set by the lamp. */
 const STRENGTH = 0.22;
@@ -78,7 +79,7 @@ const DRIFT = 0.3;
  * the cone and left a wire. The axis fades the whole cross section together,
  * and the sea's own depth clips whatever still dips below it.
  */
-const SURFACE = 12;
+const SURFACE = 20;
 
 /** The six corners of the quad: x runs along the beam, y across it. */
 const QUAD = tgpu.const(d.arrayOf(d.vec2f, 6), [
