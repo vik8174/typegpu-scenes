@@ -28,6 +28,18 @@ const CAPACITY = 1024;
 const FILL_LEVEL = 0.05;
 /** How the picture is finished: dark, with the flame allowed to glow. */
 const LOOK = { exposure: 0.7, vignette: 0.45, glowIntensity: 0.12 };
+/** How far the camera travels along the shelves, and how long one pass takes. */
+const DRIFT = { reach: 0.45, seconds: 72 };
+/**
+ * How wide the view is across the frame, as half the horizontal angle in
+ * radians, and the limits the vertical angle may take to hold it.
+ *
+ * The frame is held across, not down. A phone held upright is a tall, narrow
+ * surface: with a fixed vertical angle it would crop the candle out of the
+ * right of the picture, which is the whole composition. Holding the width and
+ * letting the height follow keeps the same shot on every screen.
+ */
+const WIDTH = { half: 0.658, lowest: 1, highest: 1.65 };
 
 /**
  * A corner of a library at night, lit by one candle.
@@ -44,10 +56,16 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     distance: 5,
     yaw: -1.227,
     pitch: 0.0205,
-    fov: 1.05,
+    fov: WIDTH.lowest,
     near: 0.05,
     far: 60,
   });
+
+  /** Sets the vertical angle that holds the frame's width at this shape of screen. */
+  const fitWidth = () => {
+    const wanted = 2 * Math.atan(Math.tan(WIDTH.half) / Math.max(view.aspect, 0.25));
+    view.goal.fov = Math.min(WIDTH.highest, Math.max(WIDTH.lowest, wanted));
+  };
 
   // The candle is the only real light. The sky stands in for the cold fill
   // the spec asks for: it reaches every surface, casts nothing, and keeps the
@@ -124,7 +142,11 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
 
   const intensity = lamps.fields.intensity;
   const position = lamps.fields.position;
+  /** Where the camera looks when it is not drifting, so a drag still wins. */
+  const held = [...view.goal.target] as [number, number, number];
   let seconds = 0;
+  fitWidth();
+  view.jump();
 
   return {
     view,
@@ -137,6 +159,12 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       const at = flameAt(seconds);
       position.set(flame, at[0], at[1], at[2]);
       intensity.set(flame, CANDLE_LIGHT.intensity * flickerAt(seconds));
+
+      // A slow pass along the shelves. The camera eases towards its goal, so
+      // a drag still moves the view and this only carries it along the row.
+      const along = Math.sin((seconds / DRIFT.seconds) * Math.PI * 2);
+      view.goal.target[0] = held[0] + along * DRIFT.reach;
+      fitWidth();
 
       screen.fit();
       things.flush();
