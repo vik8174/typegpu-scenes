@@ -47,28 +47,37 @@ export const TURN_SECONDS = 9;
  */
 const TILT = 0.15;
 /** The half angles of the cone, in radians. The lamp that lights the water takes the same. */
-export const CONE = { inner: 0.045, outer: 0.11 };
+export const CONE = { inner: 0.03, outer: 0.075 };
 /**
  * The half angle of the drawn haze, which is wider than the light itself.
  *
  * Light scatters out of a beam before it reaches whatever it is aimed at, so
  * the glow in the air is always broader than the pool at the end of it.
  */
-const HALO = 0.17;
+const HALO = 0.105;
 /** How far the drawn cone reaches, in metres, and how wide it starts. */
 const REACH = 240;
 const MOUTH = 0.7;
 /** How bright the drawn cone is. The light the water sees is set by the lamp. */
-const STRENGTH = 0.22;
+const STRENGTH = 0.28;
 /**
- * How hard the cone's edge is across its width. Higher is sharper.
+ * How much the lantern's own optics soften the rim of the cone.
  *
- * The cone is as wide as the reference's at 3.2, but all of its light sits
- * in a core a few pixels across and the rest is lost against the sky, which
- * reads as a wire rather than as a wedge. Flatter spreads the same light
- * over the whole width.
+ * The chord already falls to nothing there. This rounds it a little further,
+ * because no real lamp has a perfectly sharp edge and without it the cone
+ * ends on a drawn line.
  */
-const SOFTNESS = 1.6;
+const SOFTNESS = 0.45;
+/**
+ * Over how many metres the scattered light halves, near enough.
+ *
+ * The haze in the air sends back a share of what passes through it. The
+ * light spreads over the square of the distance while the eye's ray crosses
+ * a cone that widens with it, so what comes back falls as one over the
+ * distance and not as its square. That is why a real beam is brightest at
+ * the lamp and thins evenly instead of stopping.
+ */
+const SCATTER = 120;
 /** How fast the haze drifts down the beam, in beam lengths a second. */
 const DRIFT = 0.3;
 /**
@@ -150,10 +159,14 @@ export function createBeam(root: TgpuRoot, options: BeamOptions) {
       'use gpu';
       const along = corner.local.x;
       const across = corner.local.y;
-      // Soft across the width, and thinning along the length as the haze does
-      const width = std.pow(std.saturate(1 - across * across), SOFTNESS);
-      // The cone thins slowly along its length; what ends it is the water
-      const length = std.smoothstep(0, 0.05, along) * std.saturate(1 - along * 0.85);
+      // How far the eye's ray travels inside the cone at this point. A round
+      // beam is deepest through its middle, so the chord is what sets the
+      // shape across the width, not a curve chosen by eye.
+      const chord = std.sqrt(std.saturate(1 - across * across));
+      const width = chord * std.mix(1, chord, SOFTNESS);
+      // One over the distance from the lamp, which is what the chord through
+      // a spreading cone leaves of an inverse square
+      const length = std.smoothstep(0, 0.02, along) / (1 + (along * REACH) / SCATTER);
       const haze =
         0.72 + 0.28 * perlin2d.sample(d.vec2f(along * 7 - time.$ * DRIFT * 7, across * 1.4));
       // Head on, the quad is a blob rather than a beam, so it gives way

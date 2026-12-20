@@ -4,6 +4,7 @@ import { meshes } from '@typegpu/kit/geometry';
 import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu, type TgpuUniform } from 'typegpu';
 import { Beam } from './beam.ts';
+import { TOWER_AT } from './island.ts';
 import { CREST, DEEP, FOAM, vec } from './palette.ts';
 
 /**
@@ -65,10 +66,32 @@ const CALM_METRES = 140;
  * ripple cannot.
  */
 const ROUGHNESS = 0.26;
+/**
+ * The surf round the island: how far out it reaches and where it is thickest.
+ *
+ * Nearly black rocks on nearly black water are a silhouette with nothing to
+ * be a silhouette against. What makes rocks read at night is the white water
+ * breaking on them, so the sea carries foam near them whatever the beam is
+ * doing.
+ */
+const SURF = { outer: 26, inner: 9 };
+/** How much white the surf lays on, and how coarse its churn is in metres. */
+const SURF_DEPTH = 0.95;
+const CHURN_METRES = 3.4;
+/** Where the island sits, which the surf gathers round. */
+const ISLAND = d.vec2f(TOWER_AT[0], TOWER_AT[1]);
+
 /** Where a crest has to reach before foam forms on it, as a share of the tallest wave. */
 const FOAMING = 0.62;
 /** How much foam a fully lit crest carries. */
 const FOAM_DEPTH = 0.8;
+/**
+ * How much of its own colour the foam carries.
+ *
+ * As with the water, the palette gives what foam should look like, not what
+ * it is made of.
+ */
+const WHITENESS = 5;
 
 const water = meshes.unindexed(
   meshes.plane({ width: SIZE, depth: SIZE, widthSegments: GRID, depthSegments: GRID }),
@@ -86,7 +109,7 @@ const BODY = 6;
 
 /** The water's colours, as the shader reads them. */
 const WATER = d.vec3f(DEEP[0] * BODY, DEEP[1] * BODY, DEEP[2] * BODY);
-const WHITE = vec(FOAM);
+const WHITE = d.vec3f(FOAM[0] * WHITENESS, FOAM[1] * WHITENESS, FOAM[2] * WHITENESS);
 const TOPS = vec(CREST);
 
 const Corner = d.struct({
@@ -95,10 +118,12 @@ const Corner = d.struct({
   normal: d.vec3f,
   /** How near this point is to the top of its swell, 0 to 1. */
   crest: d.f32,
+  /** Where this point sits in its swell, -1 in the trough and 1 on the top. */
+  rise: d.f32,
 });
 const Seen = d.struct({ color: d.vec4f });
 /** What the swell does at one point: where it moved it, which way it faces, how near its top. */
-const Swell = d.struct({ moved: d.vec3f, normal: d.vec3f, crest: d.f32 });
+const Swell = d.struct({ moved: d.vec3f, normal: d.vec3f, crest: d.f32, rise: d.f32 });
 
 /** Where the surface at `place` has moved to, and which way it faces. */
 const swellAt = (place: d.v2f, time: number) => {
@@ -125,8 +150,9 @@ const swellAt = (place: d.v2f, time: number) => {
     tallest += height * upWave;
   }
   const normal = std.normalize(d.vec3f(-slope.x, 1 - lift, -slope.y));
-  const crest = std.saturate((tallest / TALLEST - FOAMING) / (1 - FOAMING));
-  return Swell({ moved, normal, crest });
+  const rise = tallest / TALLEST;
+  const crest = std.saturate((rise - FOAMING) / (1 - FOAMING));
+  return Swell({ moved, normal, crest, rise });
 };
 
 /**
@@ -175,6 +201,7 @@ export function createSea(options: SeaOptions) {
         world: swell.moved,
         normal: swell.normal,
         crest: swell.crest,
+        rise: swell.rise,
       });
     },
 
@@ -197,9 +224,17 @@ export function createSea(options: SeaOptions) {
         beam.$.cone.x,
         std.dot(towards, beam.$.aim),
       );
-      const foam = corner.crest * inBeam * FOAM_DEPTH * beam.$.level;
+      const litCrest = corner.crest * inBeam * FOAM_DEPTH * beam.$.level;
+
+      // The surf round the island, which is there whatever the beam does
+      const shore = std.smoothstep(SURF.outer, SURF.inner, std.length(corner.world.xz - ISLAND));
+      const churn =
+        0.5 + 0.5 * perlin2d.sample((corner.world.xz + d.vec2f(time.$ * 0.4, 0)) / CHURN_METRES);
+      const broken = shore * std.saturate(corner.rise * 1.1 + 0.55) * churn * SURF_DEPTH;
+
+      const foam = std.saturate(litCrest + broken);
       lit.color = std.mix(lit.color, WHITE, foam);
-      lit.roughness = std.mix(ROUGHNESS, 0.85, foam);
+      lit.roughness = std.mix(ROUGHNESS, 0.88, foam);
       // A lit crest keeps a little of the water's own colour as it turns
       lit.color = std.mix(lit.color, TOPS, corner.crest * inBeam * 0.45);
 

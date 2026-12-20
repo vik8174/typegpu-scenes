@@ -26,7 +26,16 @@ const LANTERN = { radius: 1.75, height: 3.1 };
 /** The cap over the lantern. */
 const CAP = { radius: 2.1, height: 1.4 };
 /** How many rocks stand round the foot of the tower. */
-const ROCKS = 7;
+const ROCKS = 9;
+/**
+ * How much of their own colour the rocks keep.
+ *
+ * The palette has them nearly black, which is right for a silhouette but
+ * leaves nothing for the moon to catch, so at this light level they vanished
+ * into the water rather than standing against it. This is still dark enough
+ * that the shape reads and the surface does not.
+ */
+const STONE_FACE = 7;
 
 /** The middle of the lantern room, where the beam starts and the lamp sits. */
 export const LANTERN_AT: readonly [number, number, number] = [
@@ -89,18 +98,18 @@ export function createIsland(root: TgpuRoot, pool: meshPool.MeshPool) {
   const next = generator(19);
   for (let rock = 0; rock < ROCKS; rock++) {
     const angle = (rock / ROCKS) * Math.PI * 2 + between(next, -0.4, 0.4);
-    const reach = between(next, 3.4, 11);
-    const size = between(next, 4.5, 11);
+    const reach = between(next, 3.6, 14);
+    const size = between(next, 4.5, 12.5);
     const lean = between(next, -0.35, 0.35);
     island.add(box, {
       position: [
         x + Math.cos(angle) * reach,
-        between(next, -0.8, 1.9),
+        between(next, -0.6, 2.6),
         z + Math.sin(angle) * reach,
       ],
-      scale: [size, size * between(next, 0.45, 0.9), size * between(next, 0.7, 1.3)],
+      scale: [size, size * between(next, 0.55, 1.15), size * between(next, 0.7, 1.3)],
       rotation: quaternion(between(next, 0, Math.PI), lean),
-      color: ROCK,
+      color: [ROCK[0] * STONE_FACE, ROCK[1] * STONE_FACE, ROCK[2] * STONE_FACE],
       roughness: 0.95,
     });
   }

@@ -34,8 +34,13 @@ const SWAY = { turn: 0.013, tip: 0.009, lift: 0.3 };
  * grazing angle, through haze.
  */
 const BEAM_LAMP = { intensity: 120, range: 400 };
-/** The lantern's own spill, which keeps the top of the tower from reading as a black post. */
-const LANTERN_LAMP = { intensity: 2.2, range: 16 };
+/**
+ * The lantern's own spill.
+ *
+ * It keeps the top of the tower from reading as a black post, and reaches
+ * far enough down to pick out the tops of the rocks it stands on.
+ */
+const LANTERN_LAMP = { intensity: 5, range: 42 };
 
 /**
  * A lighthouse on its rocks, a night sea, and the beam turning over both.
