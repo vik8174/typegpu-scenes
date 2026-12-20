@@ -24,8 +24,10 @@ const CASE = {
   board: 0.07,
   /** How thick the side panels and the divider are. */
   upright: 0.08,
+  /** The top face of the floor the case stands on. */
+  floor: -0.45,
   /** The middle height of each board, from the one cropped below the frame up. */
-  rows: [-0.72, -0.1, 0.52, 1.14, 1.76, 2.38],
+  rows: [-0.27, 0.35, 0.97, 1.59, 2.21, 2.83],
   /** The uprights that split the case into sections, the nearer at about 60% across the frame. */
   dividers: [-1.4, 0.9],
 } as const;
@@ -163,7 +165,7 @@ function carcass(): Part[] {
     // The floor, and a ceiling that keeps the bloom from leaking into open sky
     {
       shape: 'box',
-      position: [middle, CASE.rows[0] - 0.5, 0.9],
+      position: [middle, CASE.floor - 0.1, 0.9],
       scale: [width + 6, 0.2, 7],
       color: WOOD_DARK,
       roughness: 0.9,

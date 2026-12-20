@@ -7,6 +7,7 @@ import {
   meshPool,
   passes,
   pipelines,
+  table,
   targets,
   tone,
   type Frame,
@@ -14,11 +15,16 @@ import {
 } from '@typegpu/kit';
 import { meshes } from '@typegpu/kit/geometry';
 import type { TgpuRoot } from 'typegpu';
+import { CANDLE_LIGHT, candleParts, flameAt, flickerAt, FLAME_POSITION } from './candle.ts';
 import { nook } from './nook.ts';
 import { FILL } from './palette.ts';
 
 /** How many instance rows the nook may use. */
-const CAPACITY = 1600;
+const CAPACITY = 1024;
+/** How strong the cold fill is against the candle, a few percent of it. */
+const FILL_LEVEL = 0.05;
+/** How the picture is finished: dark, with the flame allowed to glow. */
+const LOOK = { exposure: 0.7, vignette: 0.45, glowIntensity: 0.18 };
 
 /**
  * A corner of a library at night, lit by one candle.
@@ -31,7 +37,7 @@ const CAPACITY = 1600;
 export async function createScene(root: TgpuRoot, surface: Surface) {
   const view = cameras.orbit(root, {
     size: surface,
-    target: [-0.9, 1.05, -0.14],
+    target: [-0.9, 0.98, -0.14],
     distance: 5,
     yaw: -1.227,
     pitch: 0.0205,
@@ -40,24 +46,32 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     far: 60,
   });
 
-  // No sun indoors. The sky is the cold fill that keeps the far shelves out of
-  // pure black, at a few percent of the candle.
+  // The candle is the only real light. The sky stands in for the cold fill
+  // the spec asks for: it reaches every surface, casts nothing, and keeps the
+  // far end of the shelves out of pure black.
+  const lamps = table.create(root, lighting.PointLight, {
+    capacity: 1,
+    defaults: { ...lighting.WHITE },
+  });
   const light = lighting.create(root, {
     settings: {
       sunIntensity: 0,
-      skyTop: [FILL[0] * 0.5, FILL[1] * 0.5, FILL[2] * 0.5],
-      skyBottom: [FILL[0] * 0.12, FILL[1] * 0.12, FILL[2] * 0.12],
-      skyIntensity: 1,
+      skyTop: fill(0.6),
+      skyBottom: fill(0.15),
     },
+    points: { table: lamps },
+    pointShadow: { count: 1, filter: 9, size: 1024 },
   });
+  const flame = lamps.add({ position: [...FLAME_POSITION], ...CANDLE_LIGHT });
+  light.pointShadow.cast([flame]);
 
   const pool = meshPool.create(root, { capacity: 4 });
   const shapes = {
     box: pool.add(meshes.box()),
-    cylinder: pool.add(meshes.cylinder({ radius: 0.5, height: 1, radialSegments: 16 })),
+    cylinder: pool.add(meshes.cylinder({ radius: 0.5, height: 1, radialSegments: 20 })),
   };
   const things = instances.create(root, pool, { capacity: CAPACITY });
-  for (const part of nook()) {
+  for (const part of [...nook(), ...candleParts()]) {
     things.add(shapes[part.shape], {
       position: part.position,
       scale: part.scale,
@@ -83,35 +97,56 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     })
     .beneath(light.inject());
   const shown = scene.add(renderer);
+  const cast = light.pointShadow.add(renderer);
 
-  const glow = bloom.create(root, { source: screen.hdr, settings: { threshold: 1.1 } });
+  const glow = bloom.create(root, { source: screen.hdr, settings: { threshold: 1.8 } });
   const final = finish.create(root, {
     format: surface.format,
     source: screen.hdr,
     glow,
     tone: tone.aces,
-    settings: { exposure: 1.2, vignette: 0.45, glowIntensity: 0.22 },
+    settings: LOOK,
   });
 
   await pipelines.compile([light, scene, glow, final]);
 
+  const intensity = lamps.fields.intensity;
+  const position = lamps.fields.position;
+  let seconds = 0;
+
   return {
     view,
     frame(frame: Frame) {
+      seconds += frame.dt;
       view.update(frame.dt);
+
+      // The light moves a few millimetres and dims by up to 15%, which is
+      // what sets every shadow in the room crawling.
+      const at = flameAt(seconds);
+      position.set(flame, at[0], at[1], at[2]);
+      intensity.set(flame, CANDLE_LIGHT.intensity * flickerAt(seconds));
+
       screen.fit();
       things.flush();
+      lamps.flush();
 
       const culling = frame.encoder.beginComputePass();
       renderer.cull(culling);
       culling.end();
 
+      light.pointShadow.record(frame, cast);
       scene.record(frame, shown);
       glow.record(frame);
       final.record(frame, surface.view(frame));
     },
     destroy() {
-      for (const made of [light, things, pool, screen, glow]) made.destroy();
+      for (const made of [lamps, light, things, pool, screen, glow]) made.destroy();
     },
   };
+}
+
+/** Scales the cold fill colour, which stands in for light bouncing in the room. */
+function fill(level: number): [number, number, number] {
+  const scale = level * FILL_LEVEL * CANDLE_LIGHT.intensity;
+  return [FILL[0] * scale, FILL[1] * scale, FILL[2] * scale];
 }
