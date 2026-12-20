@@ -58,10 +58,12 @@ src/
     ├── lighthouse/
     │   ├── scene.ts    # the scene: camera, pieces, beam, frame
     │   ├── look.ts     # lighting, TAA, bloom, final pass
-    │   ├── sea.ts      # Gerstner waves and the ripple that only tips the normal
+    │   ├── waves.ts    # Gerstner swell and the ripple that only tips the normal
+    │   ├── sea.ts      # what breaks on the rocks and what the water reflects
     │   ├── beam.ts     # the turning cone, as one additive quad
     │   ├── island.ts   # the tower and the rocks
-    │   ├── sky.ts      # the night gradient behind everything
+    │   ├── night.ts    # the sky as a function of direction: stars and galaxy
+    │   ├── sky.ts      # the triangle that reads that sky behind everything
     │   └── palette.ts  # the colours from the specification
     └── library/
         ├── scene.ts    # the scene: camera, geometry, candle, frame
