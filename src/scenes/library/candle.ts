@@ -1,5 +1,5 @@
 import { nookBounds } from './nook.ts';
-import { CANDLE, FLAME_CORE, WAX, WOOD, WOOD_DARK } from './palette.ts';
+import { CANDLE, WAX, WOOD, WOOD_DARK } from './palette.ts';
 import type { Part } from './parts.ts';
 
 /**
@@ -131,17 +131,18 @@ export function candleParts(): Part[] {
       shape: 'cylinder',
       position: [x, TOP + 0.006, z],
       scale: [0.17, 0.012, 0.17],
-      color: [0.04, 0.04, 0.045],
+      color: [0.025, 0.025, 0.028],
       roughness: 0.35,
     },
     {
       shape: 'cylinder',
       position: [x, TOP + 0.012 + 0.085, z],
       scale: [0.07, 0.17, 0.07],
-      color: WAX,
+      // The candle needs no emission: the light at its own wick lights it.
+      // A point light 35 mm away is brutal, so the wax is kept dark enough
+      // that only its top blows out, as a real one does.
+      color: [WAX[0] * 0.22, WAX[1] * 0.2, WAX[2] * 0.17],
       roughness: 0.55,
-      // The wax near the flame carries a little light through itself
-      emission: [FLAME_CORE[0] * 0.06, FLAME_CORE[1] * 0.045, FLAME_CORE[2] * 0.03],
     },
   ];
 }

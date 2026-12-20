@@ -1,6 +1,7 @@
 import {
   bloom,
   cameras,
+  clock,
   finish,
   instances,
   lighting,
@@ -16,6 +17,8 @@ import {
 import { meshes } from '@typegpu/kit/geometry';
 import type { TgpuRoot } from 'typegpu';
 import { CANDLE_LIGHT, candleParts, flameAt, flickerAt, FLAME_POSITION } from './candle.ts';
+import { createDust } from './dust.ts';
+import { createFlame } from './flame.ts';
 import { nook } from './nook.ts';
 import { FILL } from './palette.ts';
 
@@ -24,7 +27,7 @@ const CAPACITY = 1024;
 /** How strong the cold fill is against the candle, a few percent of it. */
 const FILL_LEVEL = 0.05;
 /** How the picture is finished: dark, with the flame allowed to glow. */
-const LOOK = { exposure: 0.7, vignette: 0.45, glowIntensity: 0.18 };
+const LOOK = { exposure: 0.7, vignette: 0.45, glowIntensity: 0.12 };
 
 /**
  * A corner of a library at night, lit by one candle.
@@ -83,6 +86,14 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
   }
   const renderer = things.renderer({ cull: true });
 
+  const sim = clock.fixedStep({ step: 1 / 60 });
+  const flameSprite = createFlame(root, { step: sim.step, at: FLAME_POSITION });
+  const dust = createDust(root, {
+    step: sim.step,
+    at: FLAME_POSITION,
+    middle: [FLAME_POSITION[0] + 0.5, FLAME_POSITION[1] + 0.25, FLAME_POSITION[2] - 0.35],
+  });
+
   const screen = targets.create(root, surface, {
     color: { format: 'rgba16float', samples: 4 },
     depth: { format: 'depth24plus', samples: 4 },
@@ -96,10 +107,11 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       camera: view,
     })
     .beneath(light.inject());
-  const shown = scene.add(renderer);
+  // The dust and the flame blend over what the nook already drew
+  const shown = [scene.add(renderer), scene.add(dust.drawing), scene.add(flameSprite.drawing)];
   const cast = light.pointShadow.add(renderer);
 
-  const glow = bloom.create(root, { source: screen.hdr, settings: { threshold: 1.8 } });
+  const glow = bloom.create(root, { source: screen.hdr, settings: { threshold: 3 } });
   const final = finish.create(root, {
     format: surface.format,
     source: screen.hdr,
@@ -108,7 +120,7 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     settings: LOOK,
   });
 
-  await pipelines.compile([light, scene, glow, final]);
+  await pipelines.compile([light, scene, dust, flameSprite, glow, final]);
 
   const intensity = lamps.fields.intensity;
   const position = lamps.fields.position;
@@ -130,9 +142,20 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       things.flush();
       lamps.flush();
 
-      const culling = frame.encoder.beginComputePass();
-      renderer.cull(culling);
-      culling.end();
+      dust.follow(at);
+
+      const steps = sim.update(frame.dt);
+      const compute = frame.encoder.beginComputePass();
+      renderer.cull(compute);
+      flameSprite.spawn(compute, frame);
+      dust.spawn(compute, frame);
+      for (let step = 0; step < steps; step++) {
+        flameSprite.step(compute);
+        dust.step(compute);
+      }
+      flameSprite.compact(compute, sim.ahead);
+      dust.compact(compute, sim.ahead);
+      compute.end();
 
       light.pointShadow.record(frame, cast);
       scene.record(frame, shown);
@@ -140,7 +163,8 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       final.record(frame, surface.view(frame));
     },
     destroy() {
-      for (const made of [lamps, light, things, pool, screen, glow]) made.destroy();
+      for (const made of [lamps, light, things, pool, screen, dust, flameSprite, glow])
+        made.destroy();
     },
   };
 }
