@@ -25,9 +25,9 @@ const LIT = d.vec3f(1, 0.68, 0.33);
  * to be near invisible, or the room reads as a night sky rather than as dust
  * in a beam.
  */
-const FALLOFF = 5;
+const FALLOFF = 9;
 /** The brightest a speck gets, before the final pass. */
-const PEAK = 0.9;
+const PEAK = 1.3;
 
 /**
  * Creates the dust.

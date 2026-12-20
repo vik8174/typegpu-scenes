@@ -1,16 +1,10 @@
 import {
-  bloom,
   cameras,
   clock,
-  finish,
   instances,
   lighting,
   meshPool,
-  passes,
-  pipelines,
   table,
-  targets,
-  tone,
   type Frame,
   type Surface,
 } from '@typegpu/kit';
@@ -19,15 +13,17 @@ import type { TgpuRoot } from 'typegpu';
 import { CANDLE_LIGHT, candleParts, flameAt, flickerAt, FLAME_POSITION } from './candle.ts';
 import { createDust } from './dust.ts';
 import { createFlame } from './flame.ts';
+import { createLook } from './look.ts';
 import { nook } from './nook.ts';
 import { FILL } from './palette.ts';
+import { Book } from './spines.ts';
 
-/** How many instance rows the nook may use. */
-const CAPACITY = 1024;
+/** How many rows the woodwork and the books may each use. */
+const CAPACITY = { wood: 64, books: 1024 };
 /** How strong the cold fill is against the candle, a few percent of it. */
 const FILL_LEVEL = 0.05;
-/** How the picture is finished: dark, with the flame allowed to glow. */
-const LOOK = { exposure: 0.7, vignette: 0.45, glowIntensity: 0.12 };
+/** How far an occluder counts: the width of a few book spines. */
+const CREASE = 0.11;
 /** How far the camera travels along the shelves, and how long one pass takes. */
 const DRIFT = { reach: 0.45, seconds: 72 };
 /**
@@ -44,10 +40,10 @@ const WIDTH = { half: 0.658, lowest: 1, highest: 1.65 };
 /**
  * A corner of a library at night, lit by one candle.
  *
- * The scene draws into a multisampled HDR target, resolves it into a sampled
- * one, and only the final pass touches the frame target, which it reads with
- * `surface.view(frame)`. That is the contract both the web host and the React
- * Native host satisfy, so the same file runs on both.
+ * The scene draws into its own targets and only the final pass touches the
+ * frame target, which it reads with `surface.view(frame)`. That is the
+ * contract both the web host and the React Native host satisfy, so the same
+ * file runs on both.
  */
 export async function createScene(root: TgpuRoot, surface: Surface) {
   const view = cameras.orbit(root, {
@@ -67,42 +63,41 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     view.goal.fov = Math.min(WIDTH.highest, Math.max(WIDTH.lowest, wanted));
   };
 
-  // The candle is the only real light. The sky stands in for the cold fill
-  // the spec asks for: it reaches every surface, casts nothing, and keeps the
-  // far end of the shelves out of pure black.
   const lamps = table.create(root, lighting.PointLight, {
     capacity: 1,
     defaults: { ...lighting.WHITE },
   });
-  const light = lighting.create(root, {
-    settings: {
-      sunIntensity: 0,
-      skyTop: fill(0.6),
-      skyBottom: fill(0.15),
-    },
-    points: { table: lamps },
-    pointShadow: { count: 1, filter: 9, size: 1024 },
+  const look = createLook(root, surface, view, {
+    lamps,
+    fill: fill(1),
+    crease: CREASE,
   });
   const flame = lamps.add({ position: [...FLAME_POSITION], ...CANDLE_LIGHT });
-  light.pointShadow.cast([flame]);
+  look.light.pointShadow.cast([flame]);
 
   const pool = meshPool.create(root, { capacity: 4 });
   const shapes = {
     box: pool.add(meshes.box()),
     cylinder: pool.add(meshes.cylinder({ radius: 0.5, height: 1, radialSegments: 20 })),
   };
-  const things = instances.create(root, pool, { capacity: CAPACITY });
+  // The books shade as bound spines, the woodwork as what it is, so each
+  // kind takes a set of its own. Both draw from the same pool.
+  const wood = instances.create(root, pool, { capacity: CAPACITY.wood });
+  const books = instances.create(root, pool, { kind: Book, capacity: CAPACITY.books });
   for (const part of [...nook(), ...candleParts()]) {
-    things.add(shapes[part.shape], {
+    const values = {
       position: part.position,
       scale: part.scale,
       color: part.color,
       roughness: part.roughness,
       ...(part.rotation ? { rotation: part.rotation } : {}),
       ...(part.emission ? { emission: part.emission } : {}),
-    });
+    };
+    if (part.binding) books.add(shapes[part.shape], { ...values, ...part.binding });
+    else wood.add(shapes[part.shape], values);
   }
-  const renderer = things.renderer({ cull: true });
+  const renderers = [wood.renderer({ cull: true }), books.renderer({ cull: true })];
+  for (const renderer of renderers) look.addSolid(renderer);
 
   const sim = clock.fixedStep({ step: 1 / 60 });
   const flameSprite = createFlame(root, { step: sim.step, at: FLAME_POSITION });
@@ -111,34 +106,11 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     at: FLAME_POSITION,
     middle: [FLAME_POSITION[0] + 0.5, FLAME_POSITION[1] + 0.25, FLAME_POSITION[2] - 0.35],
   });
-
-  const screen = targets.create(root, surface, {
-    color: { format: 'rgba16float', samples: 4 },
-    depth: { format: 'depth24plus', samples: 4 },
-    hdr: targets.HDR,
-  });
-  const scene = passes
-    .create(root, {
-      color: screen.color,
-      resolve: screen.hdr,
-      depth: screen.depth,
-      camera: view,
-    })
-    .beneath(light.inject());
   // The dust and the flame blend over what the nook already drew
-  const shown = [scene.add(renderer), scene.add(dust.drawing), scene.add(flameSprite.drawing)];
-  const cast = light.pointShadow.add(renderer);
+  look.addOver(dust.drawing);
+  look.addOver(flameSprite.drawing);
 
-  const glow = bloom.create(root, { source: screen.hdr, settings: { threshold: 3 } });
-  const final = finish.create(root, {
-    format: surface.format,
-    source: screen.hdr,
-    glow,
-    tone: tone.aces,
-    settings: LOOK,
-  });
-
-  await pipelines.compile([light, scene, dust, flameSprite, glow, final]);
+  await Promise.all([look.initAsync(), dust.initAsync(), flameSprite.initAsync()]);
 
   const intensity = lamps.fields.intensity;
   const position = lamps.fields.position;
@@ -165,16 +137,15 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       const along = Math.sin((seconds / DRIFT.seconds) * Math.PI * 2);
       view.goal.target[0] = held[0] + along * DRIFT.reach;
       fitWidth();
-
-      screen.fit();
-      things.flush();
-      lamps.flush();
-
       dust.follow(at);
+
+      wood.flush();
+      books.flush();
+      lamps.flush();
 
       const steps = sim.update(frame.dt);
       const compute = frame.encoder.beginComputePass();
-      renderer.cull(compute);
+      for (const renderer of renderers) renderer.cull(compute);
       flameSprite.spawn(compute, frame);
       dust.spawn(compute, frame);
       for (let step = 0; step < steps; step++) {
@@ -185,14 +156,10 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       dust.compact(compute, sim.ahead);
       compute.end();
 
-      light.pointShadow.record(frame, cast);
-      scene.record(frame, shown);
-      glow.record(frame);
-      final.record(frame, surface.view(frame));
+      look.record(frame, seconds);
     },
     destroy() {
-      for (const made of [lamps, light, things, pool, screen, dust, flameSprite, glow])
-        made.destroy();
+      for (const made of [lamps, wood, books, pool, dust, flameSprite, look]) made.destroy();
     },
   };
 }

@@ -1,6 +1,6 @@
 import { DARK, PAGES, SPINES, WOOD, WOOD_DARK } from './palette.ts';
 import { between, generator, oneOf } from './random.ts';
-import { leaning, overBase, type Part } from './parts.ts';
+import { leaning, overBase, type Binding, type Part } from './parts.ts';
 
 /**
  * The bookcase, the room around it and the books on it, as plain descriptions.
@@ -53,6 +53,20 @@ const BOOK = {
   setback: [0.0, 0.055],
 } as const;
 
+/** How many books in ten are bound in leather rather than cloth. */
+const LEATHER_IN_TEN = 4;
+
+/** Draws how one book is bound: how worn it is, where its bands sit, how it shines. */
+function binding(next: () => number): Binding {
+  const leather = next() < LEATHER_IN_TEN / 10;
+  return {
+    // Most books on a shelf are handled, a few are not
+    wear: next() ** 1.6,
+    band: between(next, -0.05, 0.5),
+    sheen: leather ? between(next, 0.62, 1) : between(next, 0, 0.32),
+  };
+}
+
 /** One book in this many stands the other way round, showing the cut edge of its pages. */
 const PAGES_IN = 20;
 /** One book in this many leans. */
@@ -101,6 +115,7 @@ function booksAlong(next: () => number, from: number, to: number, baseY: number)
       ...(leans ? { rotation: leaning(angle) } : {}),
       color: spineColor(next),
       roughness: between(next, 0.62, 0.88),
+      binding: binding(next),
     });
     x += width + between(next, BOOK.air[0], BOOK.air[1]);
   }
@@ -122,6 +137,7 @@ function stackAt(next: () => number, x: number, baseY: number, count: number): P
       rotation: [0, Math.sin(between(next, -0.05, 0.05)), 0, 1],
       color: spineColor(next),
       roughness: between(next, 0.6, 0.85),
+      binding: binding(next),
     });
     y += height;
   }

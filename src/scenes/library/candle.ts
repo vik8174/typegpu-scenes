@@ -1,5 +1,5 @@
 import { nookBounds } from './nook.ts';
-import { CANDLE, WAX, WOOD, WOOD_DARK } from './palette.ts';
+import { CANDLE, PAGES, WAX, WOOD, WOOD_DARK } from './palette.ts';
 import type { Part } from './parts.ts';
 
 /**
@@ -95,7 +95,46 @@ export function flameAt(seconds: number): [number, number, number] {
   ];
 }
 
-/** The table, the dish and the candle itself. */
+/** How far the open book lies from the candle, and how far its pages tip. */
+const READING = { away: 0.44, tilt: 0.1 };
+/**
+ * How dark the paper is.
+ *
+ * White paper this near a candle is a white blank. Aged paper is darker than
+ * it looks, and darker still is what keeps the page readable as a page.
+ */
+const PAPER = 0.3;
+
+/**
+ * A book left open on the table.
+ *
+ * Without it the table is a lit rectangle with a candle on it, and the eye
+ * reads it as a floating slab. One open book says what the table is for.
+ */
+function openBook(x: number, z: number): Part[] {
+  const page = (side: number): Part => ({
+    shape: 'box',
+    position: [x + side * 0.088, TOP + 0.022, z],
+    scale: [0.175, 0.016, 0.24],
+    rotation: [0, 0, Math.sin((side * READING.tilt) / 2), Math.cos((side * READING.tilt) / 2)],
+    color: [PAGES[0] * PAPER, PAGES[1] * PAPER, PAGES[2] * PAPER],
+    roughness: 0.95,
+  });
+  return [
+    // The boards the pages rest on, which show as a dark line round the paper
+    {
+      shape: 'box',
+      position: [x, TOP + 0.009, z],
+      scale: [0.38, 0.018, 0.26],
+      color: [WOOD_DARK[0] * 1.4, WOOD_DARK[1] * 1.1, WOOD_DARK[2] * 0.9],
+      roughness: 0.6,
+    },
+    page(-1),
+    page(1),
+  ];
+}
+
+/** The table, the dish, the candle itself and the book left open beside it. */
 export function candleParts(): Part[] {
   const [x, z] = CANDLE_AT.table;
   const [width, depth] = CANDLE_AT.top;
@@ -119,6 +158,7 @@ export function candleParts(): Part[] {
   }));
   return [
     ...legs,
+    ...openBook(x - READING.away, z + 0.04),
     {
       shape: 'box',
       position: [x, TOP - 0.035, z],

@@ -10,6 +10,16 @@
 /** The shapes the nook is built from. Both are procedural, neither is a model. */
 export type Shape = 'box' | 'cylinder';
 
+/** How a book is bound, which the spine shading reads. */
+export interface Binding {
+  /** How faded and roughened it is, 0 for new and 1 for well handled. */
+  readonly wear: number;
+  /** Where the raised bands sit up the spine, -1 at the tail and 1 at the head. */
+  readonly band: number;
+  /** 0 for cloth, 1 for polished leather. */
+  readonly sheen: number;
+}
+
 /** One piece of the nook, ready to become an instance row. */
 export interface Part {
   readonly shape: Shape;
@@ -22,6 +32,8 @@ export interface Part {
   readonly roughness: number;
   /** Linear RGB given off by the piece. Only the flame has one. */
   readonly emission?: readonly [number, number, number];
+  /** Present on a book, which shades as a bound spine rather than a box. */
+  readonly binding?: Binding;
 }
 
 /**
