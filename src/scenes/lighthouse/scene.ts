@@ -91,7 +91,7 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
   });
 
   const look = createLook(root, surface, view, { lamps });
-  const pool = meshPool.create(root, { capacity: 4 });
+  const pool = meshPool.create(root, { capacity: 8 });
   const island = createIsland(root, pool);
   const sea = createSea({ time, beam: beam.uniform, noise });
   const sky = createSky({ time, noise });
