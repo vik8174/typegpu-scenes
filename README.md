@@ -7,7 +7,8 @@ The goal is to show one thing: a scene written once with
 [TypeGPU Kit](https://docs.swmansion.com/typegpu-kit/) runs on the web and in
 React Native without a rewrite.
 
-> Work in progress. The scaffold runs. The scenes are being built.
+> Work in progress. The library nook runs in the browser. The lighthouse
+> and the React Native build are next.
 
 ## Scenes
 
@@ -49,10 +50,25 @@ later. Firefox needs WebGPU enabled.
 
 ```
 src/
-├── index.ts    # web host and orbit controls
-└── scene.ts    # the scene itself
-docs/           # scene specifications and reference images
+├── index.ts            # web host, orbit controls, scene switch
+└── scenes/
+    ├── index.ts        # the list of scenes the host can pick
+    └── library/
+        ├── scene.ts    # the scene: camera, lighting, passes, frame
+        ├── nook.ts     # shelves, books and the room, as plain data
+        ├── candle.ts   # table, candle, and how the light flickers
+        ├── flame.ts    # the flame quads
+        ├── dust.ts     # the dust in the air
+        ├── palette.ts  # the colours from the specification
+        ├── parts.ts    # what the layout hands to the renderer
+        └── random.ts   # the seeded generator the layout draws from
+docs/                   # scene specifications and reference images
 ```
+
+Each scene is one folder. A scene file exports `createScene(root, surface)`,
+returns a `frame` callback and draws into `surface.view(frame)`. It imports no
+DOM and no host code, which is what lets the same file run under React Native.
+The host picks a scene from the page address, such as `#library`.
 
 The documents in `docs/` are in Ukrainian. They hold the colour palettes,
 light setup, camera and motion parameters for each scene.
