@@ -1,0 +1,28 @@
+import { linearOf } from '../../colour.ts';
+
+/**
+ * The scene palette, taken from `docs/scene-lighthouse.md`.
+ *
+ * Cold where the library is warm, and darker still: the rocks are nearly
+ * black on purpose. A silhouette reads, procedural rock geometry does not.
+ */
+
+/** The night sky, overhead. */
+export const SKY = linearOf('#070B12');
+/** The glow that sits over the horizon. */
+export const GLOW = linearOf('#121A26');
+/** Deep water, away from the beam. */
+export const DEEP = linearOf('#0A1018');
+/** A crest with the beam on it. */
+export const CREST = linearOf('#9FB6C9');
+/** Foam, which appears only on a lit crest. */
+export const FOAM = linearOf('#D7E3EA');
+/** The beam itself. */
+export const BEAM = linearOf('#FFE9C4');
+/** The tower, its lit side and its shaded side. */
+export const TOWER = linearOf('#C9C3B4');
+export const TOWER_DARK = linearOf('#1A1D22');
+/** The rocks, which stay a silhouette. */
+export const ROCK = linearOf('#05070A');
+/** The moon: cold, very weak, casting nothing. */
+export const MOON = linearOf('#1E2A3A');
