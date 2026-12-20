@@ -1,6 +1,6 @@
 import { passes } from '@typegpu/kit';
 import { d, std } from 'typegpu';
-import { GLOW, SKY, vec } from './palette.ts';
+import { HORIZON, SKY, vec } from './palette.ts';
 
 /**
  * The night sky behind everything.
@@ -18,7 +18,7 @@ import { GLOW, SKY, vec } from './palette.ts';
 const BAND = { from: 0.3, to: 0.95 };
 
 /** The two ends of the gradient, as the shader reads them. */
-const LOW = vec(GLOW);
+const LOW = vec(HORIZON);
 const HIGH = vec(SKY);
 
 const Corner = d.struct({ position: d.vec4f, uv: d.vec2f });

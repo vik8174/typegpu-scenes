@@ -44,6 +44,53 @@ export const LANTERN_AT: readonly [number, number, number] = [
   TOWER_AT[1],
 ];
 
+/** One rock: where it stands, how big it is, and how far the sea feels it. */
+export interface Rock {
+  readonly position: readonly [number, number, number];
+  readonly scale: readonly [number, number, number];
+  readonly rotation: readonly [number, number, number, number];
+  /** Half the rock's width across the water, which the surf gathers against. */
+  readonly footing: number;
+}
+
+/**
+ * Lays out the rocks: turned boxes, set low and crowded round the foot.
+ *
+ * Drawn once, at module load, because the water needs to know where they
+ * stand to break on them, and both must agree.
+ */
+function layOutRocks(): Rock[] {
+  const next = generator(19);
+  const [x, z] = TOWER_AT;
+  const rocks: Rock[] = [];
+  for (let rock = 0; rock < ROCKS; rock++) {
+    const angle = (rock / ROCKS) * Math.PI * 2 + between(next, -0.4, 0.4);
+    const reach = between(next, 3.6, 14);
+    const size = between(next, 4.5, 12.5);
+    const lean = between(next, -0.35, 0.35);
+    const scale = [
+      size,
+      size * between(next, 0.55, 1.15),
+      size * between(next, 0.7, 1.3),
+    ] as const;
+    rocks.push({
+      position: [
+        x + Math.cos(angle) * reach,
+        between(next, -0.6, 2.6),
+        z + Math.sin(angle) * reach,
+      ],
+      scale,
+      rotation: quaternion(between(next, 0, Math.PI), lean),
+      // A turned box is somewhere between its half width and its diagonal
+      footing: (scale[0] + scale[2]) * 0.3,
+    });
+  }
+  return rocks;
+}
+
+/** Where every rock stands, which the sea reads to break on them. */
+export const ROCKS_AT: readonly Rock[] = layOutRocks();
+
 /** How much light the lantern room gives off itself, so the tower reads as a source. */
 const GLASS = 1.3;
 /**
@@ -94,21 +141,11 @@ export function createIsland(root: TgpuRoot, pool: meshPool.MeshPool) {
     roughness: 0.6,
   });
 
-  // The rocks: turned boxes, set low and crowded round the foot
-  const next = generator(19);
-  for (let rock = 0; rock < ROCKS; rock++) {
-    const angle = (rock / ROCKS) * Math.PI * 2 + between(next, -0.4, 0.4);
-    const reach = between(next, 3.6, 14);
-    const size = between(next, 4.5, 12.5);
-    const lean = between(next, -0.35, 0.35);
+  for (const rock of ROCKS_AT) {
     island.add(box, {
-      position: [
-        x + Math.cos(angle) * reach,
-        between(next, -0.6, 2.6),
-        z + Math.sin(angle) * reach,
-      ],
-      scale: [size, size * between(next, 0.55, 1.15), size * between(next, 0.7, 1.3)],
-      rotation: quaternion(between(next, 0, Math.PI), lean),
+      position: rock.position,
+      scale: rock.scale,
+      rotation: rock.rotation,
       color: [ROCK[0] * STONE_FACE, ROCK[1] * STONE_FACE, ROCK[2] * STONE_FACE],
       roughness: 0.95,
     });

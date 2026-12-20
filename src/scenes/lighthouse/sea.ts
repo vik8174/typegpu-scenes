@@ -4,7 +4,7 @@ import { meshes } from '@typegpu/kit/geometry';
 import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu, type TgpuUniform } from 'typegpu';
 import { Beam } from './beam.ts';
-import { TOWER_AT } from './island.ts';
+import { ROCKS_AT, TOWER_AT } from './island.ts';
 import { CREST, DEEP, FOAM, vec } from './palette.ts';
 
 /**
@@ -67,19 +67,44 @@ const CALM_METRES = 140;
  */
 const ROUGHNESS = 0.26;
 /**
- * The surf round the island: how far out it reaches and where it is thickest.
+ * The wash round the island as a whole: a wide, weak band of broken water.
  *
- * Nearly black rocks on nearly black water are a silhouette with nothing to
- * be a silhouette against. What makes rocks read at night is the white water
- * breaking on them, so the sea carries foam near them whatever the beam is
- * doing.
+ * The spray against each rock sits on top of this. Together they are what
+ * makes the rocks read at night, which nearly black stone on nearly black
+ * water cannot do on its own.
  */
-const SURF = { outer: 26, inner: 9 };
-/** How much white the surf lays on, and how coarse its churn is in metres. */
-const SURF_DEPTH = 0.95;
+const WASH = { outer: 34, inner: 11, depth: 0.4 };
+/** How far from a rock the sea is still breaking on it, in metres. */
+const SPRAY_REACH = 7;
+/** How much white a rock throws up when a crest arrives on it. */
+const SPRAY_DEPTH = 1.5;
+/** How coarse the churn is, in metres, and how fast it drifts. */
 const CHURN_METRES = 3.4;
-/** Where the island sits, which the surf gathers round. */
+const CHURN_DRIFT = 0.4;
+/** Where the island sits, which the wash gathers round. */
 const ISLAND = d.vec2f(TOWER_AT[0], TOWER_AT[1]);
+
+/** One rock as the water reads it: where it stands and how far it reaches. */
+const Rock = d.struct({ at: d.vec2f, footing: d.f32 });
+const ROCK_COUNT = ROCKS_AT.length;
+/** Every rock, fixed at build time, for the water to break against. */
+const ROCKS = tgpu.const(
+  d.arrayOf(Rock, ROCK_COUNT),
+  ROCKS_AT.map((rock) =>
+    Rock({ at: d.vec2f(rock.position[0], rock.position[2]), footing: rock.footing }),
+  ),
+);
+
+/** How far `place` is outside the nearest rock, in metres, below zero inside it. */
+const outsideRocks = (place: d.v2f) => {
+  'use gpu';
+  let nearest = d.f32(1e9);
+  for (const slot of std.range(ROCK_COUNT)) {
+    const rock = ROCKS.$[slot];
+    nearest = std.min(nearest, std.length(place - rock.at) - rock.footing);
+  }
+  return nearest;
+};
 
 /** Where a crest has to reach before foam forms on it, as a share of the tallest wave. */
 const FOAMING = 0.62;
@@ -226,11 +251,21 @@ export function createSea(options: SeaOptions) {
       );
       const litCrest = corner.crest * inBeam * FOAM_DEPTH * beam.$.level;
 
-      // The surf round the island, which is there whatever the beam does
-      const shore = std.smoothstep(SURF.outer, SURF.inner, std.length(corner.world.xz - ISLAND));
+      // Broken water round the island, and the spray each rock throws up
       const churn =
-        0.5 + 0.5 * perlin2d.sample((corner.world.xz + d.vec2f(time.$ * 0.4, 0)) / CHURN_METRES);
-      const broken = shore * std.saturate(corner.rise * 1.1 + 0.55) * churn * SURF_DEPTH;
+        0.5 +
+        0.5 *
+          perlin2d.sample((corner.world.xz + d.vec2f(time.$ * CHURN_DRIFT, 0)) / CHURN_METRES);
+      const wash =
+        std.smoothstep(WASH.outer, WASH.inner, std.length(corner.world.xz - ISLAND)) *
+        std.saturate(corner.rise * 1.1 + 0.55) *
+        WASH.depth;
+      // A rock throws white water when a crest arrives on it and drains in
+      // the trough, so the spray beats with the swell rather than sitting there
+      const against = std.smoothstep(SPRAY_REACH, 0, outsideRocks(corner.world.xz));
+      const surge = std.saturate(corner.rise * 1.6 + 0.35);
+      const spray = against * surge * surge * SPRAY_DEPTH;
+      const broken = (wash + spray) * churn;
 
       const foam = std.saturate(litCrest + broken);
       lit.color = std.mix(lit.color, WHITE, foam);

@@ -14,7 +14,7 @@ import {
 } from '@typegpu/kit';
 import { randf } from '@typegpu/noise';
 import { d, std, type TgpuRoot } from 'typegpu';
-import { GLOW, MOON, SKY } from './palette.ts';
+import { GLOW, HORIZON, MOON, SKY } from './palette.ts';
 
 /**
  * Everything between the geometry and the canvas.
@@ -50,8 +50,15 @@ const GRAIN = 0.014;
 /** How the tone splits: the shadows this way, what the beam reaches that way. */
 const COLD = d.vec3f(0.86, 0.95, 1.14);
 const PALE = d.vec3f(1.02, 1.01, 0.98);
-/** The haze: how thick it is per metre, and where it begins. */
-const FOG = { density: 0.006, start: 18, falloff: 0.02 };
+/**
+ * The mist that lies on the sea at night.
+ *
+ * It is a layer, not a haze: thick on the water and thinning fast with
+ * height, so the far swell goes soft and the foot of the tower sits in it
+ * while the lantern stays clear above. `falloff` sets how fast, as one over
+ * the metres it takes to thin by e.
+ */
+const FOG = { density: 0.013, start: 5, falloff: 0.16 };
 
 export interface LookOptions {
   /** The lamps the scene turns: the beam first, then the lantern's own glow. */
@@ -94,7 +101,7 @@ export function createLook(
       skyTop: [SKY[0] * 9, SKY[1] * 9, SKY[2] * 9],
       skyBottom: [GLOW[0] * 3, GLOW[1] * 3, GLOW[2] * 3],
       skyReflection: 1.3,
-      fogColor: [...GLOW],
+      fogColor: [...HORIZON],
       fogDensity: FOG.density,
       fogFalloff: FOG.falloff,
       fogStart: FOG.start,

@@ -12,6 +12,17 @@ import { linearOf } from '../../colour.ts';
 export const SKY = linearOf('#070B12');
 /** The glow that sits over the horizon. */
 export const GLOW = linearOf('#121A26');
+/**
+ * How much the mist over the water lifts that glow.
+ *
+ * The palette gives the colour the horizon should look, and at that value the
+ * mist comes out darker than the sea it lies on, which reads as more night
+ * rather than as air. Moonlit mist is the lightest thing in a night seascape
+ * after the lamp itself.
+ */
+const LIFT = 6.5;
+/** The mist on the water and the band of sky it meets, which must be one colour. */
+export const HORIZON: [number, number, number] = [GLOW[0] * LIFT, GLOW[1] * LIFT, GLOW[2] * LIFT];
 /** Deep water, away from the beam. */
 export const DEEP = linearOf('#0A1018');
 /** A crest with the beam on it. */

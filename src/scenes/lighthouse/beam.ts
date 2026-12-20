@@ -69,6 +69,14 @@ const STRENGTH = 0.28;
  */
 const SOFTNESS = 0.45;
 /**
+ * Over what share of the chord the rim is eased out.
+ *
+ * The chord falls to nothing at the edge of the cone, but it falls slowly,
+ * and the last value before the quad ends is still well above a night sky.
+ * That step is read as a drawn line. This takes the last of it out.
+ */
+const RIM = 0.4;
+/**
  * Over how many metres the scattered light halves, near enough.
  *
  * The haze in the air sends back a share of what passes through it. The
@@ -78,6 +86,14 @@ const SOFTNESS = 0.45;
  * the lamp and thins evenly instead of stopping.
  */
 const SCATTER = 120;
+/**
+ * How much brighter the cone burns where it enters the mist on the water,
+ * and over how many metres of height that gain falls away.
+ *
+ * The mist is a layer on the sea, so the beam picks up as it comes down into
+ * it. That brightening is most of what says the air has anything in it.
+ */
+const MIST = { gain: 1.7, height: 9 };
 /** How fast the haze drifts down the beam, in beam lengths a second. */
 const DRIFT = 0.3;
 /**
@@ -88,7 +104,7 @@ const DRIFT = 0.3;
  * the cone and left a wire. The axis fades the whole cross section together,
  * and the sea's own depth clips whatever still dips below it.
  */
-const SURFACE = 20;
+const SURFACE = 9;
 
 /** The six corners of the quad: x runs along the beam, y across it. */
 const QUAD = tgpu.const(d.arrayOf(d.vec2f, 6), [
@@ -163,7 +179,7 @@ export function createBeam(root: TgpuRoot, options: BeamOptions) {
       // beam is deepest through its middle, so the chord is what sets the
       // shape across the width, not a curve chosen by eye.
       const chord = std.sqrt(std.saturate(1 - across * across));
-      const width = chord * std.mix(1, chord, SOFTNESS);
+      const width = chord * std.mix(1, chord, SOFTNESS) * std.smoothstep(0, RIM, chord);
       // One over the distance from the lamp, which is what the chord through
       // a spreading cone leaves of an inverse square
       const length = std.smoothstep(0, 0.02, along) / (1 + (along * REACH) / SCATTER);
@@ -174,7 +190,8 @@ export function createBeam(root: TgpuRoot, options: BeamOptions) {
       const turned = std.smoothstep(0.995, 0.93, std.abs(std.dot(beam.$.aim, toEye)));
       const axis = beam.$.origin.y + along * REACH * beam.$.aim.y;
       const clear = std.smoothstep(0, SURFACE, axis);
-      const level = width * length * haze * turned * clear * beam.$.level * STRENGTH;
+      const mist = 1 + MIST.gain * std.exp(-std.max(axis, 0) / MIST.height);
+      const level = width * length * haze * turned * clear * mist * beam.$.level * STRENGTH;
       return Seen({ color: d.vec4f(GLEAM * level, 0) });
     },
 
