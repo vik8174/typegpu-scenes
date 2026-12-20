@@ -7,8 +7,8 @@ The goal is to show one thing: a scene written once with
 [TypeGPU Kit](https://docs.swmansion.com/typegpu-kit/) runs on the web and in
 React Native without a rewrite.
 
-> Work in progress. The library nook runs in the browser. The lighthouse
-> and the React Native build are next.
+> Work in progress. Both scenes run in the browser and switch. The React
+> Native build is next.
 
 ## Scenes
 
@@ -51,8 +51,18 @@ later. Firefox needs WebGPU enabled.
 ```
 src/
 ├── index.ts            # web host, orbit controls, scene switch
+├── colour.ts           # screen colours to linear light
+├── random.ts           # the seeded generator the layouts draw from
 └── scenes/
     ├── index.ts        # the list of scenes the host can pick
+    ├── lighthouse/
+    │   ├── scene.ts    # the scene: camera, pieces, beam, frame
+    │   ├── look.ts     # lighting, TAA, bloom, final pass
+    │   ├── sea.ts      # Gerstner waves and the ripple that only tips the normal
+    │   ├── beam.ts     # the turning cone, as one additive quad
+    │   ├── island.ts   # the tower and the rocks
+    │   ├── sky.ts      # the night gradient behind everything
+    │   └── palette.ts  # the colours from the specification
     └── library/
         ├── scene.ts    # the scene: camera, geometry, candle, frame
         ├── look.ts     # prepass, occlusion, TAA, lens, bloom, final pass
@@ -63,8 +73,7 @@ src/
         ├── flame.ts    # the flame quads
         ├── dust.ts     # the dust in the air
         ├── palette.ts  # the colours from the specification
-        ├── parts.ts    # what the layout hands to the renderer
-        └── random.ts   # the seeded generator the layout draws from
+        └── parts.ts    # what the layout hands to the renderer
 docs/                   # scene specifications and reference images
 ```
 
