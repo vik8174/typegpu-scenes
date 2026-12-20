@@ -17,6 +17,7 @@ import { createLook } from './look.ts';
 import { nook } from './nook.ts';
 import { FILL } from './palette.ts';
 import { Book } from './spines.ts';
+import { Timber } from './timber.ts';
 
 /** How many rows the woodwork and the books may each use. */
 const CAPACITY = { wood: 64, books: 1024 };
@@ -25,7 +26,7 @@ const FILL_LEVEL = 0.05;
 /** How far an occluder counts: the width of a few book spines. */
 const CREASE = 0.11;
 /** How far the camera travels along the shelves, and how long one pass takes. */
-const DRIFT = { reach: 0.45, seconds: 72 };
+const DRIFT = { reach: 0.32, seconds: 72 };
 /**
  * How wide the view is across the frame, as half the horizontal angle in
  * radians, and the limits the vertical angle may take to hold it.
@@ -82,7 +83,7 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
   };
   // The books shade as bound spines, the woodwork as what it is, so each
   // kind takes a set of its own. Both draw from the same pool.
-  const wood = instances.create(root, pool, { capacity: CAPACITY.wood });
+  const wood = instances.create(root, pool, { kind: Timber, capacity: CAPACITY.wood });
   const books = instances.create(root, pool, { kind: Book, capacity: CAPACITY.books });
   for (const part of [...nook(), ...candleParts()]) {
     const values = {
@@ -94,7 +95,7 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       ...(part.emission ? { emission: part.emission } : {}),
     };
     if (part.binding) books.add(shapes[part.shape], { ...values, ...part.binding });
-    else wood.add(shapes[part.shape], values);
+    else wood.add(shapes[part.shape], { ...values, grain: part.grain ?? 0 });
   }
   const renderers = [wood.renderer({ cull: true }), books.renderer({ cull: true })];
   for (const renderer of renderers) look.addSolid(renderer);

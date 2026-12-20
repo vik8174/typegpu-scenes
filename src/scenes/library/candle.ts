@@ -128,6 +128,7 @@ function openBook(x: number, z: number): Part[] {
       scale: [0.38, 0.018, 0.26],
       color: [WOOD_DARK[0] * 1.4, WOOD_DARK[1] * 1.1, WOOD_DARK[2] * 0.9],
       roughness: 0.6,
+      grain: 0.5,
     },
     page(-1),
     page(1),
@@ -155,6 +156,7 @@ export function candleParts(): Part[] {
     scale: [0.07, legHeight, 0.07],
     color: WOOD,
     roughness: 0.82,
+    grain: 1,
   }));
   return [
     ...legs,
@@ -166,6 +168,7 @@ export function candleParts(): Part[] {
       // Dark oak. A pale top under a candle this close turns to white paper.
       color: WOOD_DARK,
       roughness: 0.62,
+      grain: 1,
     },
     {
       shape: 'cylinder',

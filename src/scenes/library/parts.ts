@@ -34,6 +34,8 @@ export interface Part {
   readonly emission?: readonly [number, number, number];
   /** Present on a book, which shades as a bound spine rather than a box. */
   readonly binding?: Binding;
+  /** How much sawn grain the piece carries, 0 for anything that is not wood. */
+  readonly grain?: number;
 }
 
 /**

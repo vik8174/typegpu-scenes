@@ -80,14 +80,17 @@ export function createLook(
 ) {
   const { fill } = options;
 
-  // Depth of the solid parts, drawn before anything shades
+  // Depth of the solid parts, drawn before anything shades. Half each side
+  // costs a quarter of the tracing, and the gaps it has to find are wider
+  // than two pixels even there.
   const early = targets.create(root, surface, {
-    depth: { format: 'depth32float', sampled: true },
+    depth: { format: 'depth32float', scale: 0.5, sampled: true },
   });
   const prepass = passes.create(root, { depth: early.depth, camera: view });
   const occlusion = ao.create(root, {
     camera: view,
     depth: early.depth,
+    region: early.depth.region,
     // Turns its directions each frame, for TAA to average
     temporal: true,
     settings: { radius: options.crease, power: 1.8 },

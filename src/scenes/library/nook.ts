@@ -144,8 +144,24 @@ function stackAt(next: () => number, x: number, baseY: number, count: number): P
   return stack;
 }
 
+/**
+ * Shifts a wood colour a little, so no two boards match.
+ *
+ * One colour across every board of a case reads as a drawing of a case. Real
+ * boards differ by the cut they came from, and the eye reads the difference
+ * long before it can name it.
+ */
+function timber(next: () => number, base: readonly [number, number, number]): [number, number, number] {
+  const level = between(next, 0.72, 1.12);
+  return [
+    base[0] * level * between(next, 0.93, 1.07),
+    base[1] * level,
+    base[2] * level * between(next, 0.9, 1.06),
+  ];
+}
+
 /** The boards, the uprights, the back of the case and the room it stands in. */
-function carcass(): Part[] {
+function carcass(next: () => number): Part[] {
   const width = SPAN.to - SPAN.from;
   const middle = (SPAN.from + SPAN.to) / 2;
   const height = CASE.rows[CASE.rows.length - 1] - CASE.rows[0] + 0.4;
@@ -159,14 +175,16 @@ function carcass(): Part[] {
       scale: [width + 0.4, height + 0.6, 0.04],
       color: WOOD_DARK,
       roughness: 0.95,
+      grain: 0.6,
     },
     ...CASE.rows.map(
       (row): Part => ({
         shape: 'box',
         position: [middle, row, BOARD_Z],
         scale: [width, CASE.board, CASE.depth],
-        color: WOOD,
-        roughness: 0.78,
+        color: timber(next, WOOD),
+        roughness: between(next, 0.76, 0.92),
+        grain: 1,
       }),
     ),
     ...uprights.map(
@@ -174,8 +192,9 @@ function carcass(): Part[] {
         shape: 'box',
         position: [x, centre, BOARD_Z],
         scale: [CASE.upright, height, CASE.depth],
-        color: WOOD,
-        roughness: 0.74,
+        color: timber(next, WOOD),
+        roughness: between(next, 0.74, 0.9),
+        grain: 1,
       }),
     ),
     // The floor, and a ceiling that keeps the bloom from leaking into open sky
@@ -185,6 +204,7 @@ function carcass(): Part[] {
       scale: [width + 6, 0.2, 7],
       color: WOOD_DARK,
       roughness: 0.9,
+      grain: 1,
     },
     {
       shape: 'box',
@@ -204,7 +224,7 @@ function carcass(): Part[] {
  */
 export function nook(seed = 7): Part[] {
   const next = generator(seed);
-  const parts = carcass();
+  const parts = carcass(next);
   const edges = [SPAN.from + 0.04, ...CASE.dividers.flatMap((x) => [x - CASE.upright / 2, x + CASE.upright / 2]), SPAN.to - 0.04];
   for (const row of CASE.rows.slice(0, -1)) {
     const baseY = row + CASE.board / 2;
