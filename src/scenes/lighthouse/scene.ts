@@ -12,7 +12,7 @@ import { CONE, createBeam, TURN_SECONDS } from './beam.ts';
 import { createIsland, LANTERN_AT } from './island.ts';
 import { createLook } from './look.ts';
 import { createSea } from './sea.ts';
-import { sky } from './sky.ts';
+import { createSky } from './sky.ts';
 
 /** How wide the view is across the frame, and the limits the vertical angle may take. */
 const WIDTH = { half: 0.62, lowest: 0.78, highest: 1.6 };
@@ -94,6 +94,7 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
   const pool = meshPool.create(root, { capacity: 4 });
   const island = createIsland(root, pool);
   const sea = createSea({ time, beam: beam.uniform, noise });
+  const sky = createSky({ time, noise });
 
   // The sky paints the frame, then the solid parts, then the beam over both
   const drawn = [

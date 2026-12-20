@@ -5,6 +5,7 @@ import { perlin2d } from '@typegpu/noise';
 import { d, std, tgpu, type TgpuUniform } from 'typegpu';
 import { Beam } from './beam.ts';
 import { ROCKS_AT, TOWER_AT } from './island.ts';
+import { milkyAt } from './night.ts';
 import { CREST, DEEP, FOAM, vec } from './palette.ts';
 
 /**
@@ -58,6 +59,16 @@ const RIPPLE_STEP = 0.14;
 const CALM_METRES = 140;
 
 /**
+ * How much of the galaxy's band the water gives back, and in what colour.
+ *
+ * A sea mirrors the sky, and the band is the only large shape a night sky
+ * has. The stars themselves are left out on purpose: see the note where the
+ * glint is worked out.
+ */
+const GLINT = 0.5;
+const GLINT_COLOUR = d.vec3f(0.42, 0.5, 0.74);
+
+/**
  * How rough the water is.
  *
  * Lower than this and the sea mirrors the sky too cleanly and reads as black
@@ -75,9 +86,19 @@ const ROUGHNESS = 0.26;
  */
 const WASH = { outer: 34, inner: 11, depth: 0.4 };
 /** How far from a rock the sea is still breaking on it, in metres. */
-const SPRAY_REACH = 7;
+const SPRAY_REACH = 12;
 /** How much white a rock throws up when a crest arrives on it. */
-const SPRAY_DEPTH = 1.5;
+const SPRAY_DEPTH = 2.4;
+/**
+ * How high the broken water piles against a rock, in metres.
+ *
+ * White water on a flat surface is paint. This lifts the surface where it
+ * breaks, so the foam has a shape of its own that catches the light on one
+ * side and falls away on the other.
+ */
+const SPRAY_LIFT = 2.3;
+/** How coarse the lumps in the piled water are, in metres. */
+const SPRAY_TUMBLE = 2.6;
 /** How coarse the churn is, in metres, and how fast it drifts. */
 const CHURN_METRES = 3.4;
 const CHURN_DRIFT = 0.4;
@@ -145,6 +166,8 @@ const Corner = d.struct({
   crest: d.f32,
   /** Where this point sits in its swell, -1 in the trough and 1 on the top. */
   rise: d.f32,
+  /** How hard the sea is breaking here, 0 in open water and 1 against a rock. */
+  spray: d.f32,
 });
 const Seen = d.struct({ color: d.vec4f });
 /** What the swell does at one point: where it moved it, which way it faces, how near its top. */
@@ -221,12 +244,22 @@ export function createSea(options: SeaOptions) {
       'use gpu';
       const flat = water.vertexAt(vertexIndex).position;
       const swell = swellAt(flat.xz, time.$);
+      // A rock throws white water when a crest arrives on it and drains in
+      // the trough, so the spray beats with the swell rather than sitting there
+      const against = std.smoothstep(SPRAY_REACH, 0, outsideRocks(swell.moved.xz));
+      const surge = std.saturate(swell.rise * 1.6 + 0.35);
+      const spray = std.saturate(against * surge * surge * SPRAY_DEPTH);
+      // Broken water is lumpy. A smooth mound of it reads as a snowdrift.
+      const tumble =
+        0.5 + 0.5 * perlin2d.sample(swell.moved.xz / SPRAY_TUMBLE + time.$ * 0.35);
+      const piled = swell.moved + d.vec3f(0, spray * SPRAY_LIFT * tumble, 0);
       return Corner({
-        position: cameras.toClip(swell.moved),
-        world: swell.moved,
+        position: cameras.toClip(piled),
+        world: piled,
         normal: swell.normal,
         crest: swell.crest,
         rise: swell.rise,
+        spray,
       });
     },
 
@@ -251,7 +284,7 @@ export function createSea(options: SeaOptions) {
       );
       const litCrest = corner.crest * inBeam * FOAM_DEPTH * beam.$.level;
 
-      // Broken water round the island, and the spray each rock throws up
+      // Broken water round the island, under the spray the rocks throw up
       const churn =
         0.5 +
         0.5 *
@@ -260,12 +293,7 @@ export function createSea(options: SeaOptions) {
         std.smoothstep(WASH.outer, WASH.inner, std.length(corner.world.xz - ISLAND)) *
         std.saturate(corner.rise * 1.1 + 0.55) *
         WASH.depth;
-      // A rock throws white water when a crest arrives on it and drains in
-      // the trough, so the spray beats with the swell rather than sitting there
-      const against = std.smoothstep(SPRAY_REACH, 0, outsideRocks(corner.world.xz));
-      const surge = std.saturate(corner.rise * 1.6 + 0.35);
-      const spray = against * surge * surge * SPRAY_DEPTH;
-      const broken = (wash + spray) * churn;
+      const broken = (wash + corner.spray) * churn;
 
       const foam = std.saturate(litCrest + broken);
       lit.color = std.mix(lit.color, WHITE, foam);
@@ -274,7 +302,23 @@ export function createSea(options: SeaOptions) {
       lit.color = std.mix(lit.color, TOPS, corner.crest * inBeam * 0.45);
 
       const point = shading.pointAt(corner.world, normal);
-      return Seen({ color: d.vec4f(shading.shade(lit, point), 1) });
+
+      /*
+       * What the sea gives back of the sky above it.
+       *
+       * Only the band, never the stars themselves. A star is a point, and a
+       * wave only returns it where a facet happens to bisect the eye and the
+       * star exactly, which on a sea with any swell on it is almost nowhere
+       * and never twice in the same place. Drawn anyway it reads as specks
+       * crawling over the water. The band is wide enough that a whole stretch
+       * of sea can answer it at once, which is what the eye actually sees.
+       */
+      const toward = toEye / away;
+      const mirrored = std.reflect(toward * -1, normal);
+      const fresnel = 0.02 + 0.98 * std.pow(std.saturate(1 - std.dot(normal, toward)), 5);
+      const glint = GLINT_COLOUR * (milkyAt(mirrored) * fresnel * GLINT * (1 - foam));
+
+      return Seen({ color: d.vec4f(shading.shade(lit, point) + glint, 1) });
     },
 
     color: passes.shaded,
