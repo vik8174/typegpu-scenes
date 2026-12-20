@@ -14,9 +14,14 @@ import {
 } from '@typegpu/kit';
 import { meshes } from '@typegpu/kit/geometry';
 import type { TgpuRoot } from 'typegpu';
+import { nook } from './nook.ts';
+import { FILL } from './palette.ts';
+
+/** How many instance rows the nook may use. */
+const CAPACITY = 1600;
 
 /**
- * Builds the scene and returns its frame callback.
+ * A corner of a library at night, lit by one candle.
  *
  * The scene draws into a multisampled HDR target, resolves it into a sampled
  * one, and only the final pass touches the frame target, which it reads with
@@ -26,21 +31,43 @@ import type { TgpuRoot } from 'typegpu';
 export async function createScene(root: TgpuRoot, surface: Surface) {
   const view = cameras.orbit(root, {
     size: surface,
-    target: [0, 0, 0],
-    distance: 6,
-    yaw: 0.6,
-    pitch: 0.5,
+    target: [-0.9, 1.05, -0.14],
+    distance: 5,
+    yaw: -1.227,
+    pitch: 0.0205,
+    fov: 1.05,
+    near: 0.05,
+    far: 60,
   });
+
+  // No sun indoors. The sky is the cold fill that keeps the far shelves out of
+  // pure black, at a few percent of the candle.
   const light = lighting.create(root, {
-    shadow: { extent: 12 },
-    settings: { sunDirection: [-0.6, 0.7, 0.5] },
+    settings: {
+      sunIntensity: 0,
+      skyTop: [FILL[0] * 0.5, FILL[1] * 0.5, FILL[2] * 0.5],
+      skyBottom: [FILL[0] * 0.12, FILL[1] * 0.12, FILL[2] * 0.12],
+      skyIntensity: 1,
+    },
   });
-  const pool = meshPool.create(root, { capacity: 1 });
-  const box = pool.add(meshes.box());
-  const things = instances.create(root, pool, { capacity: 2 });
-  things.add(box, { position: [0, 0.5, 0], color: [0.95, 0.45, 0.2] });
-  things.add(box, { position: [0, -0.1, 0], scale: [8, 0.2, 8], color: [0.14, 0.15, 0.18] });
-  const renderer = things.renderer();
+
+  const pool = meshPool.create(root, { capacity: 4 });
+  const shapes = {
+    box: pool.add(meshes.box()),
+    cylinder: pool.add(meshes.cylinder({ radius: 0.5, height: 1, radialSegments: 16 })),
+  };
+  const things = instances.create(root, pool, { capacity: CAPACITY });
+  for (const part of nook()) {
+    things.add(shapes[part.shape], {
+      position: part.position,
+      scale: part.scale,
+      color: part.color,
+      roughness: part.roughness,
+      ...(part.rotation ? { rotation: part.rotation } : {}),
+      ...(part.emission ? { emission: part.emission } : {}),
+    });
+  }
+  const renderer = things.renderer({ cull: true });
 
   const screen = targets.create(root, surface, {
     color: { format: 'rgba16float', samples: 4 },
@@ -56,14 +83,14 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     })
     .beneath(light.inject());
   const shown = scene.add(renderer);
-  const cast = light.shadow.add(renderer);
 
-  const glow = bloom.create(root, { source: screen.hdr });
+  const glow = bloom.create(root, { source: screen.hdr, settings: { threshold: 1.1 } });
   const final = finish.create(root, {
     format: surface.format,
     source: screen.hdr,
     glow,
     tone: tone.aces,
+    settings: { exposure: 1.2, vignette: 0.45, glowIntensity: 0.22 },
   });
 
   await pipelines.compile([light, scene, glow, final]);
@@ -74,7 +101,11 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
       view.update(frame.dt);
       screen.fit();
       things.flush();
-      light.shadow.record(frame, cast);
+
+      const culling = frame.encoder.beginComputePass();
+      renderer.cull(culling);
+      culling.end();
+
       scene.record(frame, shown);
       glow.record(frame);
       final.record(frame, surface.view(frame));
