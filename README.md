@@ -76,6 +76,15 @@ src/
         ├── dust.ts     # the dust in the air
         ├── palette.ts  # the colours from the specification
         └── parts.ts    # what the layout hands to the renderer
+native/                 # the React Native app
+├── App.tsx             # the shell
+├── babel.config.js     # Bundle Mode and import forwarding
+├── metro.config.js     # watches the repository's src/ as well
+└── src/
+    ├── hosts.ts        # the one-line worklet that carries a scene to its runtime
+    ├── CandleScreen.tsx # the canvas, the host and the readout
+    └── ProbeScreen.tsx # does WebGPU come up at all on this device
+patches/                # one-line fixes for Metro and react-native-worklets
 docs/                   # scene specifications and reference images
 ```
 
@@ -83,6 +92,11 @@ Each scene is one folder. A scene file exports `createScene(root, surface)`,
 returns a `frame` callback and draws into `surface.view(frame)`. It imports no
 DOM and no host code, which is what lets the same file run under React Native.
 The host picks a scene from the page address, such as `#library`.
+
+The app under `native/` imports those same files. It copies nothing: Metro
+watches the repository's `src/`, and an npm workspace keeps one copy of TypeGPU
+for both builds. See [docs/native.md](docs/native.md) for how to run it and what
+it cost to get there.
 
 The documents in `docs/` are in Ukrainian. They hold the colour palettes,
 light setup, camera and motion parameters for each scene.
