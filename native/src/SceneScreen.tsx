@@ -15,7 +15,7 @@ import {
   useSimultaneousGestures,
 } from 'react-native-gesture-handler';
 import { Canvas, type CanvasStats } from 'react-native-webgpu';
-import { pinch, turn, type library } from './hosts.ts';
+import { pinch, turn, type scenes } from './hosts.ts';
 
 /**
  * Where the scene runs.
@@ -31,7 +31,7 @@ const READ_EVERY = 1000;
 
 interface SceneScreenProps {
   /** The scene worklet to host, from `hosts.ts`. */
-  readonly create: typeof library;
+  readonly create: (typeof scenes)[string];
   /** Whether to show the frame readout over the picture. */
   readonly showReadout?: boolean;
 }

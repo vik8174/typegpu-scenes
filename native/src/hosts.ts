@@ -17,6 +17,7 @@
 import type { Stage } from '@typegpu/kit/native/react';
 import type { Scene } from '../../src/scenes/index.ts';
 import { createScene as libraryScene } from '../../src/scenes/library/scene.ts';
+import { createScene as lighthouseScene } from '../../src/scenes/lighthouse/scene.ts';
 
 /** How far a finger turns the view, in radians per point of travel. */
 const TURN = 0.005;
@@ -28,6 +29,15 @@ export const library: typeof libraryScene = (root, surface) => {
   'worklet';
   return libraryScene(root, surface);
 };
+
+/** The lighthouse, on the scene's own runtime. */
+export const lighthouse: typeof lighthouseScene = (root, surface) => {
+  'worklet';
+  return lighthouseScene(root, surface);
+};
+
+/** The scene worklets, by the key the registry gives each scene. */
+export const scenes: Record<string, typeof libraryScene> = { library, lighthouse };
 
 /**
  * Turns the view by a finger's travel.
