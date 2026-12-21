@@ -14,8 +14,10 @@ import {
   usePinchGesture,
   useSimultaneousGestures,
 } from 'react-native-gesture-handler';
-import { Canvas, type CanvasStats } from 'react-native-webgpu';
+import { Canvas, useMainDevice } from 'react-native-webgpu';
 import { pinch, turn, type scenes } from './hosts.ts';
+import { Readout } from './Readout.tsx';
+import { useCanvasReadout } from './useCanvasReadout.ts';
 
 /**
  * Where the scene runs.
@@ -26,20 +28,28 @@ import { pinch, turn, type scenes } from './hosts.ts';
  */
 const RUNTIME = 'worker' as const;
 
-/** How often the readout refreshes, in milliseconds. */
-const READ_EVERY = 1000;
+/** The drawing density a scene starts at, in buffer pixels per point. */
+const RATIO = 2;
 
 interface SceneScreenProps {
   /** The scene worklet to host, from `hosts.ts`. */
   readonly create: (typeof scenes)[string];
-  /** Whether to show the frame readout over the picture. */
+  /** Whether to show the readout over the picture. */
   readonly showReadout?: boolean;
 }
 
 export function SceneScreen({ create, showReadout = true }: SceneScreenProps) {
-  const { canvas, scene, error } = useScene(create, {}, { on: RUNTIME });
-  const readout = useCanvasReadout(canvas.ref);
+  const { device } = useMainDevice();
+  const [ratio, setRatio] = useState<number>(RATIO);
+  const { canvas, scene, error } = useScene(create, {}, { on: RUNTIME, maxPixelRatio: RATIO });
+  const reading = useCanvasReadout(canvas.ref, device);
   const send = scene?.send;
+
+  // Raising the density while the scene runs is the measurement: the rate that
+  // holds at more pixels is the headroom a 60 Hz panel will not show.
+  useEffect(() => {
+    scene?.setMaxPixelRatio(ratio);
+  }, [scene, ratio]);
 
   // Both gestures run on the UI runtime and post straight to the scene's own
   // runtime, so a finger never waits for the JS thread.
@@ -62,70 +72,21 @@ export function SceneScreen({ create, showReadout = true }: SceneScreenProps) {
       <GestureDetector gesture={both}>
         <Canvas {...canvas} style={styles.canvas} />
       </GestureDetector>
-      {showReadout && readout ? (
-        <View style={styles.hud} pointerEvents="none">
-          <Text style={styles.line}>
-            {RUNTIME} · {readout.fps.toFixed(0)} fps · {readout.size}
-          </Text>
-          {readout.failures > 0 ? (
-            <Text style={styles.failed}>dropped: {readout.failures}</Text>
-          ) : null}
-        </View>
+      {showReadout ? (
+        <Readout reading={reading} ratio={ratio} onRatio={setRatio} runtime={RUNTIME} />
       ) : null}
       {error ? (
-        <View style={styles.hud} pointerEvents="none">
-          <Text style={styles.failed}>{error.message}</Text>
+        <View style={styles.failed} pointerEvents="none">
+          <Text style={styles.failedText}>{error.message}</Text>
         </View>
       ) : null}
     </View>
   );
 }
 
-/** What the canvas reports about itself. */
-interface Readout {
-  readonly fps: number;
-  readonly failures: number;
-  readonly size: string;
-}
-
-/**
- * Reads the canvas's own counters once a second.
- *
- * The frame rate comes from the native present count, not from a JavaScript
- * counter, so it reports what reached the window rather than what the loop
- * believes it drew.
- *
- * @param ref - The canvas ref that `useScene` provides.
- * @returns The latest readout, or undefined before the first pair of reads.
- */
-function useCanvasReadout(ref: React.RefObject<{ getStats(): CanvasStats } | null>) {
-  const [readout, setReadout] = useState<Readout>();
-
-  useEffect(() => {
-    let before: { at: number; presented: number } | undefined;
-    const timer = setInterval(() => {
-      const stats = ref.current?.getStats();
-      if (!stats) return;
-      const at = Date.now();
-      const presented = stats.frames?.presented ?? 0;
-      const seconds = before ? (at - before.at) / 1000 : 0;
-      setReadout({
-        fps: before && seconds > 0 ? (presented - before.presented) / seconds : 0,
-        failures: (stats.frames?.presentFailures ?? 0) + (stats.frames?.acquireFailures ?? 0),
-        size: stats.surface ? `${stats.surface.pixelWidth}x${stats.surface.pixelHeight}` : 'no buffer',
-      });
-      before = { at, presented };
-    }, READ_EVERY);
-    return () => clearInterval(timer);
-  }, [ref]);
-
-  return readout;
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#07080f' },
   canvas: { flex: 1 },
-  hud: { position: 'absolute', left: 16, bottom: 16 },
-  line: { color: '#8a8070', fontSize: 11, fontVariant: ['tabular-nums'] },
-  failed: { color: '#ff9a7a', fontSize: 12 },
+  failed: { position: 'absolute', left: 16, right: 16, top: 140 },
+  failedText: { color: '#ff9a7a', fontSize: 12 },
 });
