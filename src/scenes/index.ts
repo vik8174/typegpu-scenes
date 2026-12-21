@@ -13,6 +13,16 @@ import { createScene as lighthouse } from './lighthouse/scene.ts';
  */
 export interface Scene {
   readonly view: cameras.OrbitCamera;
+  /**
+   * Multiplies how far back the camera sits, within the scene's own limits.
+   *
+   * The scene owns this rather than the host, because the fitted distance is
+   * recomputed every frame to hold the width of the shot; a host setting
+   * `view.goal.distance` itself would be overwritten at once.
+   *
+   * @param factor - More than 1 steps back, less than 1 moves in.
+   */
+  zoomBy(factor: number): void;
   frame(frame: Frame): void;
   destroy(): void;
 }
