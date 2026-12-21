@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "TypeGPU Scenes",
+    "slug": "typegpu-scenes",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.vik8174.typegpuscenes"
+    },
+    "android": {
+      "predictiveBackGestureEnabled": false,
+      "package": "dev.vik8174.typegpuscenes"
+    },
+    "plugins": [
+      "react-native-webgpu"
+    ]
+  }
+}
