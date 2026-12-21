@@ -27,12 +27,25 @@ export interface Scene {
   destroy(): void;
 }
 
+/**
+ * The shape of screen a composition is built for.
+ *
+ * A scene holds the width of its shot, but width is not the whole of it: a
+ * composition has a shape. The candle stands in a tall corner, shelves going
+ * up, and reads upright. The lighthouse is a horizon, and a horizon does not
+ * fit a tall frame however far the camera steps back. A host that can turn
+ * its screen, as a phone can, turns it to this.
+ */
+export type Orientation = 'portrait' | 'landscape';
+
 /** A scene the host can pick. */
 export interface Entry {
   /** The key in the page address, such as `#library`. */
   readonly key: string;
   /** The name shown on the switch. */
   readonly title: string;
+  /** The shape of screen this composition is built for. */
+  readonly orientation: Orientation;
   create(root: TgpuRoot, surface: Surface): Promise<Scene>;
 }
 
@@ -43,8 +56,8 @@ export interface Entry {
  * Nothing in the host and nothing in the first scene changes.
  */
 export const SCENES: readonly Entry[] = [
-  { key: 'library', title: 'Library nook', create: library },
-  { key: 'lighthouse', title: 'Lighthouse', create: lighthouse },
+  { key: 'library', title: 'Library nook', orientation: 'portrait', create: library },
+  { key: 'lighthouse', title: 'Lighthouse', orientation: 'landscape', create: lighthouse },
 ];
 
 /**

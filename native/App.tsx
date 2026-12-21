@@ -7,16 +7,32 @@
  * whether WebGPU comes up at all, and is the first thing to render on a device
  * that shows nothing.
  */
-import { useState } from 'react';
+import * as ScreenOrientation from 'expo-screen-orientation';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SCENES } from '../src/scenes/index.ts';
+import { SCENES, sceneOf } from '../src/scenes/index.ts';
 import { scenes } from './src/hosts.ts';
 import { SceneScreen } from './src/SceneScreen.tsx';
 
 export default function App() {
   const [key, setKey] = useState(SCENES[0]?.key ?? 'library');
+  const entry = sceneOf(key);
   const create = scenes[key];
+
+  // A phone can turn its screen, so it turns it to the shape the composition
+  // was built for: the nook upright, the horizon across.
+  useEffect(() => {
+    ScreenOrientation.lockAsync(
+      entry.orientation === 'landscape'
+        ? ScreenOrientation.OrientationLock.LANDSCAPE
+        : ScreenOrientation.OrientationLock.PORTRAIT_UP,
+    ).catch((error: unknown) => {
+      // A device that refuses to turn still shows the scene, so this is a
+      // report, not a failure.
+      console.warn('could not turn the screen', error);
+    });
+  }, [entry.orientation]);
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -25,14 +41,14 @@ export default function App() {
       {create ? <SceneScreen key={key} create={create} /> : null}
       {SCENES.length > 1 ? (
         <View style={styles.switcher}>
-          {SCENES.map((entry) => (
+          {SCENES.map((scene) => (
             <Pressable
-              key={entry.key}
-              onPress={() => setKey(entry.key)}
-              style={[styles.button, entry.key === key && styles.on]}
+              key={scene.key}
+              onPress={() => setKey(scene.key)}
+              style={[styles.button, scene.key === key && styles.on]}
             >
-              <Text style={[styles.label, entry.key === key && styles.labelOn]}>
-                {entry.title}
+              <Text style={[styles.label, scene.key === key && styles.labelOn]}>
+                {scene.title}
               </Text>
             </Pressable>
           ))}

@@ -3,7 +3,7 @@
     "name": "TypeGPU Scenes",
     "slug": "typegpu-scenes",
     "version": "0.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
