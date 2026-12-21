@@ -1,0 +1,23 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "types": [
+      "@webgpu/types"
+    ],
+    "lib": [
+      "ES2024",
+      "ESNext.Disposable"
+    ],
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../src/scenes/**/*.ts",
+    "../src/colour.ts",
+    "../src/random.ts"
+  ]
+}

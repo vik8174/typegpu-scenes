@@ -3,10 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TypeGPU Kit</title>
+    <title>TypeGPU Scenes</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0b0906;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        touch-action: none;
+      }
+      #scenes {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        display: flex;
+        gap: 8px;
+        font: 13px/1 system-ui, sans-serif;
+      }
+      #scenes button {
+        padding: 8px 14px;
+        border: 1px solid #3a3129;
+        border-radius: 999px;
+        background: #14100c99;
+        color: #c9b48a;
+        cursor: pointer;
+      }
+      #scenes button.on {
+        border-color: #ffb45a;
+        color: #ffb45a;
+      }
+    </style>
   </head>
-  <body style="margin: 0">
-    <canvas style="display: block; width: 100vw; height: 100vh"></canvas>
+  <body>
+    <canvas></canvas>
+    <div id="scenes"></div>
     <script type="module" src="/src/index.ts"></script>
   </body>
 </html>
