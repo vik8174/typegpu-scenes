@@ -10,6 +10,11 @@
         margin: 0;
         background: #0b0906;
       }
+      /* `hidden` loses to the rules below without this, so the notice and the
+         picture could show at the same time. */
+      [hidden] {
+        display: none !important;
+      }
       canvas {
         display: block;
         width: 100vw;
@@ -36,11 +41,54 @@
         border-color: #ffb45a;
         color: #ffb45a;
       }
+      #unsupported {
+        box-sizing: border-box;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: 32px 24px;
+        font: 16px/1.5 system-ui, sans-serif;
+        color: #c9b48a;
+      }
+      #unsupported h1 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: #ffb45a;
+      }
+      #unsupported p {
+        margin: 0;
+      }
+      #unsupported a {
+        color: #ffb45a;
+      }
     </style>
   </head>
   <body>
     <canvas></canvas>
     <div id="scenes"></div>
+    <!-- Shown by `src/support.ts` when the browser cannot draw the scenes.
+         Hidden here, so a browser that can draw them never sees it. -->
+    <div id="unsupported" hidden>
+      <h1>This demo needs WebGPU</h1>
+      <p>This browser does not provide it, so the scenes cannot run here.</p>
+      <p>
+        If you opened this link inside another app, such as a social network, open it in your
+        browser instead. In-app browsers often leave WebGPU out.
+      </p>
+      <p>
+        Recent Chrome, Edge and Safari provide it.
+        <a href="https://caniuse.com/webgpu">See which browsers support WebGPU</a>.
+      </p>
+      <p>
+        The code is on <a href="https://github.com/vik8174/typegpu-scenes">GitHub</a>, and it runs
+        the same scene files in a browser and in React Native.
+      </p>
+    </div>
     <script type="module" src="/src/index.ts"></script>
   </body>
 </html>
