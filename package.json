@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@typegpu/color": "0.12.2",
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@webgpu/types": "0.1.74",
+    "patch-package": "8.0.1",
     "typescript": "npm:tsover@6.0.2",
     "unplugin-typegpu": "0.12.8",
     "vite": "8.3.8"
