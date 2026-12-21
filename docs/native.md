@@ -23,7 +23,7 @@
 | Щипок для зуму | працює |
 | Перемикач сцен | працює, маяк 54 до 60 fps |
 | Поворот екрана під сцену | працює в обидва боки |
-| Справжній пристрій | ще не перевірено |
+| Справжній пристрій | iPhone 11, iOS 27.2.1: 60 fps в обох сценах |
 
 ---
 
@@ -145,7 +145,29 @@ xcrun simctl io <udid> screenshot --type=png shot.png
 
 ---
 
+## Справжній телефон
+
+Перевірено 21.12.2026 на iPhone 11 (A13, iOS 27.2.1). Обидві сцени тримають
+60 кадрів за секунду. Це стеля дисплея: панель iPhone 11 працює на 60 Гц, тож
+сцени впираються в екран, а не в GPU.
+
+Збірка ставиться кабелем, без App Store і без TestFlight:
+
+```sh
+cd native/ios
+xcodebuild -workspace TypeGPUScenes.xcworkspace -scheme TypeGPUScenes \
+  -configuration Release -destination 'id=<UDID>' \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM=<TEAM> CODE_SIGN_STYLE=Automatic build
+xcrun devicectl device install app --device <UDID> \
+  DerivedData/Build/Products/Release-iphoneos/TypeGPUScenes.app
+```
+
+`Release` тут принципово: JavaScript запікається всередину застосунку, тож він
+працює без Mac і без Metro. Профіль платного акаунта чинний рік; безкоштовна
+команда дала б сім днів і не дала б `.ipa`.
+
+---
+
 ## Чого ще немає
 
-- Запуск на справжньому телефоні. Потрібен підпис, це крок Віктора.
 - Запис екрана для поста.
