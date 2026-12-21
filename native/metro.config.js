@@ -1,5 +1,6 @@
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
+const { getBundleModeMetroConfig } = require('react-native-worklets/bundleMode');
 
 const config = getDefaultConfig(__dirname);
 
@@ -8,4 +9,5 @@ const config = getDefaultConfig(__dirname);
 // the line that lets the app import the very same scene files the web uses.
 config.watchFolders = [...config.watchFolders, path.resolve(__dirname, '..', 'src')];
 
-module.exports = config;
+// Bundle Mode: the scene's runtime loads the worklet's named imports itself.
+module.exports = getBundleModeMetroConfig(config);

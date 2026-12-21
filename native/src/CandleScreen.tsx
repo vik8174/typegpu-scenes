@@ -17,7 +17,7 @@ import { library } from './hosts.ts';
  * `js` runs at most 60 Hz, needs no worklet and shows up in the debugger, so it
  * is the honest first step: a failure there is the scene's, not the runtime's.
  */
-const RUNTIME = 'js' as const;
+const RUNTIME = 'worker' as const;
 
 /** How often the readout refreshes, in milliseconds. */
 const READ_EVERY = 1000;
