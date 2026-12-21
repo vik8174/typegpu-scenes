@@ -1,11 +1,12 @@
 /**
  * The app shell.
  *
- * Renders the WebGPU probe: the plainest question a device can answer, and the
- * first thing to put on screen when a device shows nothing.
+ * Renders the scene screen. `ProbeScreen` in this folder answers the plainer
+ * question, whether WebGPU comes up at all, and is the first thing to render on
+ * a device that shows nothing.
  */
-import { ProbeScreen } from './src/ProbeScreen.tsx';
+import { CandleScreen } from './src/CandleScreen.tsx';
 
 export default function App() {
-  return <ProbeScreen />;
+  return <CandleScreen />;
 }
