@@ -1,2 +1,5 @@
 node_modules/
 dist/
+
+# session handoffs: notes for the next agent session, not for readers
+/handoffs/
