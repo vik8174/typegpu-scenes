@@ -1,48 +1,50 @@
 /**
  * What the scene costs, on screen.
  *
- * The frame rate alone says little on a phone: every panel here runs at 60 Hz,
- * so a scene that could do three times the work still reads 60. The pixel
- * buttons are the measurement that matters. They raise the drawing buffer
- * while the scene runs, so the rate that holds at a higher density is the
- * headroom, in the one unit that is easy to compare.
+ * The frame rate alone says nothing on a phone: every panel in reach runs at
+ * 60 Hz, so a scene with three times the headroom still reads 60. The buttons
+ * raise the drawing buffer above what the screen has, while the scene runs.
+ * The rate that survives at more pixels is the headroom, in a unit anybody
+ * can compare.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Readout as Reading } from './useCanvasReadout.ts';
 
-/** The densities the buttons offer, in drawing-buffer pixels per point. */
-const RATIOS = [1, 2, 3] as const;
+/** How much wider and taller than the screen to draw. */
+export const SCALES = [1, 1.5, 2] as const;
 
 interface ReadoutProps {
   readonly reading: Reading | undefined;
-  /** The density now asked for, which the surface caps at the screen's own. */
-  readonly ratio: number;
-  readonly onRatio: (ratio: number) => void;
+  /** The linear scale now drawn at, where 1 is the screen's own pixels. */
+  readonly scale: number;
+  readonly onScale: (scale: number) => void;
   readonly runtime: string;
 }
 
-export function Readout({ reading, ratio, onRatio, runtime }: ReadoutProps) {
+export function Readout({ reading, scale, onScale, runtime }: ReadoutProps) {
   return (
     <View style={styles.box}>
       <View style={styles.buttons}>
-        {RATIOS.map((option) => (
+        {SCALES.map((option) => (
           <Pressable
             key={option}
-            onPress={() => onRatio(option)}
-            style={[styles.button, option === ratio && styles.on]}
+            onPress={() => onScale(option)}
+            style={[styles.button, option === scale && styles.on]}
           >
-            <Text style={[styles.label, option === ratio && styles.labelOn]}>×{option}</Text>
+            <Text style={[styles.label, option === scale && styles.labelOn]}>
+              ×{option} ({(option * option).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}× px)
+            </Text>
           </Pressable>
         ))}
       </View>
       {reading ? (
         <>
           <Text style={styles.line}>
-            {runtime} · {reading.fps.toFixed(0)} fps · {reading.width}×{reading.height}
-            {` (${(megapixels(reading)).toFixed(1)} Mpx)`}
+            {runtime} · {reading.fps.toFixed(0)} fps · {reading.width}×{reading.height} (
+            {((reading.width * reading.height) / 1e6).toFixed(1)} Mpx)
           </Text>
           <Text style={styles.line}>
-            gpu {reading.gpuBytes === undefined ? 'n/a' : `${(reading.gpuBytes / 1e6).toFixed(0)} MB`}
+            gpu {reading.gpuBytes ? `${(reading.gpuBytes / 1e6).toFixed(0)} MB` : 'not reported'}
             {reading.failures > 0 ? ` · dropped ${reading.failures}` : ''}
           </Text>
         </>
@@ -52,9 +54,6 @@ export function Readout({ reading, ratio, onRatio, runtime }: ReadoutProps) {
     </View>
   );
 }
-
-/** Returns the drawing buffer in millions of pixels, the figure to compare. */
-const megapixels = (reading: Reading) => (reading.width * reading.height) / 1e6;
 
 const styles = StyleSheet.create({
   box: { position: 'absolute', left: 16, bottom: 16 },

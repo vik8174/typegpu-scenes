@@ -6,7 +6,7 @@
  * `hosts.ts`.
  */
 import { useScene } from '@typegpu/kit/native/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   GestureDetector,
@@ -15,7 +15,7 @@ import {
   useSimultaneousGestures,
 } from 'react-native-gesture-handler';
 import { Canvas, useMainDevice } from 'react-native-webgpu';
-import { pinch, turn, type scenes } from './hosts.ts';
+import { pinch, resize, turn, type scenes } from './hosts.ts';
 import { Readout } from './Readout.tsx';
 import { useCanvasReadout } from './useCanvasReadout.ts';
 
@@ -40,16 +40,26 @@ interface SceneScreenProps {
 
 export function SceneScreen({ create, showReadout = true }: SceneScreenProps) {
   const { device } = useMainDevice();
-  const [ratio, setRatio] = useState<number>(RATIO);
+  const [scale, setScale] = useState(1);
   const { canvas, scene, error } = useScene(create, {}, { on: RUNTIME, maxPixelRatio: RATIO });
   const reading = useCanvasReadout(canvas.ref, device);
   const send = scene?.send;
 
-  // Raising the density while the scene runs is the measurement: the rate that
-  // holds at more pixels is the headroom a 60 Hz panel will not show.
+  // The buffer the screen itself asks for, remembered while the scale is 1, so
+  // a larger one is a multiple of it rather than of the last one set.
+  const screen = useRef<{ width: number; height: number }>(undefined);
+  if (scale === 1 && reading && reading.width > 0) {
+    screen.current = { width: reading.width, height: reading.height };
+  }
+
+  // Drawing more pixels than the screen has is the measurement: the rate that
+  // survives is the headroom a 60 Hz panel will not show by itself.
   useEffect(() => {
-    scene?.setMaxPixelRatio(ratio);
-  }, [scene, ratio]);
+    const at = screen.current;
+    if (!send) return;
+    if (scale === 1 || !at) send(resize, 0, 0);
+    else send(resize, Math.round(at.width * scale), Math.round(at.height * scale));
+  }, [send, scale]);
 
   // Both gestures run on the UI runtime and post straight to the scene's own
   // runtime, so a finger never waits for the JS thread.
@@ -73,7 +83,7 @@ export function SceneScreen({ create, showReadout = true }: SceneScreenProps) {
         <Canvas {...canvas} style={styles.canvas} />
       </GestureDetector>
       {showReadout ? (
-        <Readout reading={reading} ratio={ratio} onRatio={setRatio} runtime={RUNTIME} />
+        <Readout reading={reading} scale={scale} onScale={setScale} runtime={RUNTIME} />
       ) : null}
       {error ? (
         <View style={styles.failed} pointerEvents="none">

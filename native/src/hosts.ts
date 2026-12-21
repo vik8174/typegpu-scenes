@@ -62,3 +62,19 @@ export function pinch({ scene }: Stage<Scene>, spread: number) {
   'worklet';
   if (spread > 0) scene.zoomBy(1 / spread);
 }
+
+/**
+ * Fixes the drawing buffer, so the scene draws more pixels than the screen has.
+ *
+ * This is the measurement a 60 Hz panel cannot give by itself. `maxPixelRatio`
+ * only caps the density and never raises it above the screen's own, so on a
+ * two-times screen asking for three changes nothing. Setting the buffer
+ * directly does raise it, and the rate that survives is the headroom.
+ *
+ * @param width - Buffer width in pixels, or 0 to follow the layout again.
+ * @param height - Buffer height in pixels.
+ */
+export function resize({ surface }: Stage<Scene>, width: number, height: number) {
+  'worklet';
+  surface.setSize(width > 0 && height > 0 ? { width, height } : undefined);
+}
