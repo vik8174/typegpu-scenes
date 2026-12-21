@@ -10,6 +10,7 @@ import {
 } from '@typegpu/kit';
 import { meshes } from '@typegpu/kit/geometry';
 import type { TgpuRoot } from 'typegpu';
+import { holdWidth } from '../../framing.ts';
 import { CANDLE_LIGHT, candleParts, flameAt, flickerAt, FLAME_POSITION } from './candle.ts';
 import { createDust } from './dust.ts';
 import { createFlame } from './flame.ts';
@@ -31,12 +32,14 @@ const DRIFT = { reach: 0.32, seconds: 72 };
  * How wide the view is across the frame, as half the horizontal angle in
  * radians, and the limits the vertical angle may take to hold it.
  *
- * The frame is held across, not down. A phone held upright is a tall, narrow
- * surface: with a fixed vertical angle it would crop the candle out of the
- * right of the picture, which is the whole composition. Holding the width and
- * letting the height follow keeps the same shot on every screen.
+ * The candle sits in the right third. Crop the sides and the composition is
+ * gone, so `holdWidth` keeps this width on every screen.
  */
 const WIDTH = { half: 0.658, lowest: 1, highest: 1.65 };
+/** How far the camera sits in the shot as composed, in metres. */
+const DISTANCE = 5;
+/** How far a pinch may take the camera, as a multiple of that distance. */
+const ZOOM = { closest: 0.6, furthest: 1.8 };
 
 /**
  * A corner of a library at night, lit by one candle.
@@ -50,7 +53,7 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
   const view = cameras.orbit(root, {
     size: surface,
     target: [-0.9, 0.98, -0.14],
-    distance: 5,
+    distance: DISTANCE,
     yaw: -1.227,
     pitch: 0.0205,
     fov: WIDTH.lowest,
@@ -58,11 +61,10 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     far: 60,
   });
 
-  /** Sets the vertical angle that holds the frame's width at this shape of screen. */
-  const fitWidth = () => {
-    const wanted = 2 * Math.atan(Math.tan(WIDTH.half) / Math.max(view.aspect, 0.25));
-    view.goal.fov = Math.min(WIDTH.highest, Math.max(WIDTH.lowest, wanted));
-  };
+  /** What the viewer has pinched to, as a multiple of the fitted distance. */
+  let zoom = 1;
+  /** Holds the frame's width at this shape of screen, at the viewer's zoom. */
+  const fitWidth = () => holdWidth(view, WIDTH, DISTANCE, zoom);
 
   const lamps = table.create(root, lighting.PointLight, {
     capacity: 1,
@@ -123,6 +125,9 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
 
   return {
     view,
+    zoomBy(factor: number) {
+      zoom = Math.min(ZOOM.furthest, Math.max(ZOOM.closest, zoom * factor));
+    },
     frame(frame: Frame) {
       seconds += frame.dt;
       view.update(frame.dt);

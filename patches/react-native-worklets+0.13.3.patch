@@ -1,0 +1,260 @@
+diff --git a/node_modules/react-native-worklets/.worklets/11372490931349.js b/node_modules/react-native-worklets/.worklets/11372490931349.js
+new file mode 100644
+index 0000000..11bcda9
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/11372490931349.js
+@@ -0,0 +1,8 @@
++const typegpu_hostJs1 = function (error) {
++  "use no memo";
++
++  console.error(error);
++};
++typegpu_hostJs1.__workletHash = 11372490931349;
++typegpu_hostJs1.__pluginVersion = "0.13.3";
++export default typegpu_hostJs1;
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/13022817134477.js b/node_modules/react-native-worklets/.worklets/13022817134477.js
+new file mode 100644
+index 0000000..4747942
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/13022817134477.js
+@@ -0,0 +1,10 @@
++const resizeStage = function ({
++  surface
++}, width, height) {
++  "use no memo";
++
++  surface.resize(width, height);
++};
++resizeStage.__workletHash = 13022817134477;
++resizeStage.__pluginVersion = "0.13.3";
++export default resizeStage;
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/13504443756348.js b/node_modules/react-native-worklets/.worklets/13504443756348.js
+new file mode 100644
+index 0000000..381fc12
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/13504443756348.js
+@@ -0,0 +1,11 @@
++export default (function resume_Typegpu_hostJs7Factory([send, resumeStage, vsync]) {
++  const resume = function () {
++    "use no memo";
++
++    send(resumeStage, vsync);
++  };
++  resume.__closure = [send, resumeStage, vsync];
++  resume.__workletHash = 13504443756348;
++  resume.__pluginVersion = "0.13.3";
++  return resume;
++});
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/16144245687902.js b/node_modules/react-native-worklets/.worklets/16144245687902.js
+new file mode 100644
+index 0000000..b082518
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/16144245687902.js
+@@ -0,0 +1,11 @@
++export default (function typegpu_hostJs2Factory([report, asError, runtimeName]) {
++  const typegpu_hostJs2 = function (error) {
++    "use no memo";
++
++    report(asError(error, runtimeName));
++  };
++  typegpu_hostJs2.__closure = [report, asError, runtimeName];
++  typegpu_hostJs2.__workletHash = 16144245687902;
++  typegpu_hostJs2.__pluginVersion = "0.13.3";
++  return typegpu_hostJs2;
++});
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/1629679899672.js b/node_modules/react-native-worklets/.worklets/1629679899672.js
+new file mode 100644
+index 0000000..b9a711d
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/1629679899672.js
+@@ -0,0 +1,11 @@
++export default (function resize_Typegpu_hostJs4Factory([send, resizeStage]) {
++  const resize = function (nextWidth, nextHeight) {
++    "use no memo";
++
++    send(resizeStage, nextWidth, nextHeight);
++  };
++  resize.__closure = [send, resizeStage];
++  resize.__workletHash = 1629679899672;
++  resize.__pluginVersion = "0.13.3";
++  return resize;
++});
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/3422046526982.js b/node_modules/react-native-worklets/.worklets/3422046526982.js
+new file mode 100644
+index 0000000..5ed88c2
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/3422046526982.js
+@@ -0,0 +1,11 @@
++const pauseStage = function ({
++  surface
++}, vsync) {
++  "use no memo";
++
++  surface.pause();
++  vsync?.hold(true);
++};
++pauseStage.__workletHash = 3422046526982;
++pauseStage.__pluginVersion = "0.13.3";
++export default pauseStage;
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/3429587590706.js b/node_modules/react-native-worklets/.worklets/3429587590706.js
+new file mode 100644
+index 0000000..ebe2e4a
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/3429587590706.js
+@@ -0,0 +1,10 @@
++const ratioStage = function ({
++  surface
++}, ratio) {
++  "use no memo";
++
++  surface.setMaxPixelRatio(ratio);
++};
++ratioStage.__workletHash = 3429587590706;
++ratioStage.__pluginVersion = "0.13.3";
++export default ratioStage;
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/3996595265154.js b/node_modules/react-native-worklets/.worklets/3996595265154.js
+new file mode 100644
+index 0000000..89268c4
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/3996595265154.js
+@@ -0,0 +1,36 @@
++export default (function typegpu_hostJs3Factory([given, freeEach, vsync, made, elsewhere, installWebGPU, tgpu, device, surface, context, surfaceOptions, width, height, paused, stage, createScene, sceneOptions, staging, fail]) {
++  const typegpu_hostJs3 = async function () {
++    "use no memo";
++
++    let root = given;
++    let surface$1;
++    const release = () => freeEach([() => vsync?.destroy(), () => made?.destroy(), () => surface$1?.destroy(), () => {
++      if (!given) root?.destroy();
++    }]);
++    try {
++      if (elsewhere) installWebGPU();
++      root ??= tgpu.initFromDevice({
++        device
++      });
++      surface$1 = surface(root, {
++        getContext: () => context
++      }, surfaceOptions);
++      surface$1.resize(width, height);
++      if (paused) vsync?.hold(true);
++      return await stage(root, surface$1, createScene, sceneOptions, {
++        ...staging,
++        ...(elsewhere ? {} : {
++          watch: root.device
++        }),
++        onError: fail,
++        release
++      });
++    } catch (error) {
++      freeEach([release], [error]);
++    }
++  };
++  typegpu_hostJs3.__closure = [given, freeEach, vsync, made, elsewhere, installWebGPU, tgpu, device, surface, context, surfaceOptions, width, height, paused, stage, createScene, sceneOptions, staging, fail];
++  typegpu_hostJs3.__workletHash = 3996595265154;
++  typegpu_hostJs3.__pluginVersion = "0.13.3";
++  return typegpu_hostJs3;
++});
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/4271689886610.js b/node_modules/react-native-worklets/.worklets/4271689886610.js
+new file mode 100644
+index 0000000..73f2566
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/4271689886610.js
+@@ -0,0 +1,11 @@
++export default (function hostsTs1Factory([libraryScene]) {
++  const hostsTs1 = function (root, surface) {
++    "use no memo";
++
++    return libraryScene(root, surface);
++  };
++  hostsTs1.__closure = [libraryScene];
++  hostsTs1.__workletHash = 4271689886610;
++  hostsTs1.__pluginVersion = "0.13.3";
++  return hostsTs1;
++});
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/7029413209228.js b/node_modules/react-native-worklets/.worklets/7029413209228.js
+new file mode 100644
+index 0000000..d684559
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/7029413209228.js
+@@ -0,0 +1,11 @@
++const resumeStage = function ({
++  surface
++}, vsync) {
++  "use no memo";
++
++  surface.resume();
++  vsync?.hold(false);
++};
++resumeStage.__workletHash = 7029413209228;
++resumeStage.__pluginVersion = "0.13.3";
++export default resumeStage;
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/7479538110260.js b/node_modules/react-native-worklets/.worklets/7479538110260.js
+new file mode 100644
+index 0000000..091c858
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/7479538110260.js
+@@ -0,0 +1,11 @@
++export default (function setMaxPixelRatio_Typegpu_hostJs5Factory([send, ratioStage]) {
++  const setMaxPixelRatio = function (ratio) {
++    "use no memo";
++
++    send(ratioStage, ratio);
++  };
++  setMaxPixelRatio.__closure = [send, ratioStage];
++  setMaxPixelRatio.__workletHash = 7479538110260;
++  setMaxPixelRatio.__pluginVersion = "0.13.3";
++  return setMaxPixelRatio;
++});
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/8640034196822.js b/node_modules/react-native-worklets/.worklets/8640034196822.js
+new file mode 100644
+index 0000000..074dd7c
+--- /dev/null
++++ b/node_modules/react-native-worklets/.worklets/8640034196822.js
+@@ -0,0 +1,11 @@
++export default (function pause_Typegpu_hostJs6Factory([send, pauseStage, vsync]) {
++  const pause = function () {
++    "use no memo";
++
++    send(pauseStage, vsync);
++  };
++  pause.__closure = [send, pauseStage, vsync];
++  pause.__workletHash = 8640034196822;
++  pause.__pluginVersion = "0.13.3";
++  return pause;
++});
+\ No newline at end of file
+diff --git a/node_modules/react-native-worklets/.worklets/dummy.md b/node_modules/react-native-worklets/.worklets/dummy.md
+deleted file mode 100644
+index 5b511dc..0000000
+--- a/node_modules/react-native-worklets/.worklets/dummy.md
++++ /dev/null
+@@ -1 +0,0 @@
+-The purpose of this file is always have `.worklets` directory in the package, as some environments have trouble creating it dynamically.
+diff --git a/node_modules/react-native-worklets/plugin/index.js b/node_modules/react-native-worklets/plugin/index.js
+index 5899809..dd3e540 100644
+--- a/node_modules/react-native-worklets/plugin/index.js
++++ b/node_modules/react-native-worklets/plugin/index.js
+@@ -1341,7 +1341,11 @@ var require_imports = __commonJS({
+       });
+     }
+     function isImport(binding) {
+-      return binding.kind === "module" && binding.constant && (binding.path.isImportSpecifier() || binding.path.isImportDefaultSpecifier()) && binding.path.parentPath.isImportDeclaration();
++      // Babel 7.29 marks every module binding non-constant, because an export
++      // can rebind it from the other side. Asking for `binding.constant` there
++      // turns import forwarding off for every import, with no error. Ask
++      // instead whether this file reassigns it, which is what was meant.
++      return binding.kind === "module" && binding.constantViolations.length === 0 && (binding.path.isImportSpecifier() || binding.path.isImportDefaultSpecifier()) && binding.path.parentPath.isImportDeclaration();
+     }
+     function isImportRelative(imported) {
+       return imported.path.parentPath.node.source.value.startsWith(".");

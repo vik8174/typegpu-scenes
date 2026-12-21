@@ -8,6 +8,7 @@ import {
 } from '@typegpu/kit';
 import { perlin2d } from '@typegpu/noise';
 import { d, type TgpuRoot } from 'typegpu';
+import { holdWidth } from '../../framing.ts';
 import { CONE, createBeam, TURN_SECONDS } from './beam.ts';
 import { createIsland, LANTERN_AT } from './island.ts';
 import { createLook } from './look.ts';
@@ -16,6 +17,8 @@ import { createSky } from './sky.ts';
 
 /** How wide the view is across the frame, and the limits the vertical angle may take. */
 const WIDTH = { half: 0.62, lowest: 0.78, highest: 1.6 };
+/** How far a pinch may take the camera, as a multiple of the shot's distance. */
+const ZOOM = { closest: 0.6, furthest: 1.8 };
 /**
  * Where the camera sits: low over the water, as if from a boat.
  *
@@ -62,11 +65,10 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
     far: 600,
   });
 
-  /** Sets the vertical angle that holds the frame's width at this shape of screen. */
-  const fitWidth = () => {
-    const wanted = 2 * Math.atan(Math.tan(WIDTH.half) / Math.max(view.aspect, 0.25));
-    view.goal.fov = Math.min(WIDTH.highest, Math.max(WIDTH.lowest, wanted));
-  };
+  /** What the viewer has pinched to, as a multiple of the fitted distance. */
+  let zoom = 1;
+  /** Holds the frame's width at this shape of screen, at the viewer's zoom. */
+  const fitWidth = () => holdWidth(view, WIDTH, EYE.distance, zoom);
 
   const time = root.createUniform(d.f32);
   const noise = perlin2d.staticCache({ root, size: d.vec2u(128, 128) });
@@ -113,6 +115,9 @@ export async function createScene(root: TgpuRoot, surface: Surface) {
 
   return {
     view,
+    zoomBy(factor: number) {
+      zoom = Math.min(ZOOM.furthest, Math.max(ZOOM.closest, zoom * factor));
+    },
     frame(frame: Frame) {
       seconds += frame.dt;
       time.write(seconds);
