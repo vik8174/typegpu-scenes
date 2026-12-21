@@ -4,6 +4,12 @@ name: Pages
 on:
   push:
     branches: [main]
+    # A commit that only touches prose rebuilds nothing, so it need not run.
+    # GitHub skips the run only when every changed file matches, so a commit
+    # that touches both a document and the app still builds and deploys.
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   workflow_dispatch:
 
 permissions:
