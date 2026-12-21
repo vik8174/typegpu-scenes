@@ -22,7 +22,9 @@ export interface Readout {
  *
  * The frame rate comes from the native present count, not from a JavaScript
  * counter, so it reports what reached the window rather than what the loop
- * believes it drew.
+ * believes it drew. A rate needs two counts, so nothing is reported until the
+ * second read: a rate of zero would otherwise show for a second and read as a
+ * stalled scene.
  *
  * @param ref - The canvas ref that `useScene` provides.
  * @param device - The device the scene draws with, for its memory.
@@ -41,15 +43,17 @@ export function useCanvasReadout(
       if (!stats) return;
       const at = Date.now();
       const presented = stats.frames?.presented ?? 0;
-      const seconds = before ? (at - before.at) / 1000 : 0;
+      const last = before;
+      before = { at, presented };
+      const seconds = last ? (at - last.at) / 1000 : 0;
+      if (!last || seconds <= 0) return;
       setReadout({
-        fps: before && seconds > 0 ? (presented - before.presented) / seconds : 0,
+        fps: (presented - last.presented) / seconds,
         failures: (stats.frames?.presentFailures ?? 0) + (stats.frames?.acquireFailures ?? 0),
         width: stats.surface?.pixelWidth ?? 0,
         height: stats.surface?.pixelHeight ?? 0,
         gpuBytes: gpuBytesOf(device),
       });
-      before = { at, presented };
     }, READ_EVERY);
     return () => clearInterval(timer);
   }, [ref, device]);
