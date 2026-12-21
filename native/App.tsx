@@ -11,6 +11,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GPUDeviceProvider } from 'react-native-webgpu';
 import { SCENES, sceneOf } from '../src/scenes/index.ts';
 import { scenes } from './src/hosts.ts';
 import { SceneScreen } from './src/SceneScreen.tsx';
@@ -35,26 +36,30 @@ export default function App() {
   }, [entry.orientation]);
 
   return (
-    <GestureHandlerRootView style={styles.root}>
-      {/* A new key tears the old scene down and starts the new one: a scene
-          is chosen when its host is created, not while it runs. */}
-      {create ? <SceneScreen key={key} create={create} /> : null}
-      {SCENES.length > 1 ? (
-        <View style={styles.switcher}>
-          {SCENES.map((scene) => (
-            <Pressable
-              key={scene.key}
-              onPress={() => setKey(scene.key)}
-              style={[styles.button, scene.key === key && styles.on]}
-            >
-              <Text style={[styles.label, scene.key === key && styles.labelOn]}>
-                {scene.title}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </GestureHandlerRootView>
+    // The provider owns the device on the JS thread, so the readout can ask it
+    // how much memory the GPU holds; the scenes borrow the same one.
+    <GPUDeviceProvider>
+      <GestureHandlerRootView style={styles.root}>
+        {/* A new key tears the old scene down and starts the new one: a scene
+            is chosen when its host is created, not while it runs. */}
+        {create ? <SceneScreen key={key} create={create} /> : null}
+        {SCENES.length > 1 ? (
+          <View style={styles.switcher}>
+            {SCENES.map((scene) => (
+              <Pressable
+                key={scene.key}
+                onPress={() => setKey(scene.key)}
+                style={[styles.button, scene.key === key && styles.on]}
+              >
+                <Text style={[styles.label, scene.key === key && styles.labelOn]}>
+                  {scene.title}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </GestureHandlerRootView>
+    </GPUDeviceProvider>
   );
 }
 
